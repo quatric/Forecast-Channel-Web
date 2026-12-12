@@ -45,6 +45,10 @@ static void SpreadPage(nw4r::lyt::Pane* root) {
     for (nw4r::lyt::PaneList::Iterator it = list.GetBeginIter(); it != list.GetEndIter(); ++it) {
         nw4r::math::VEC3 t = it->GetTranslate();
         t.y *= spread;
+        // the wind belt sits right above the strip with the update time at the bottom of the screen
+        if (strcmp(it->GetName(), "belt_wind") == 0 || strcmp(it->GetName(), "wind_telop") == 0) {
+            t.y = -0.5f * (f32)gScreenHeight + 120.0f;
+        }
         it->SetTranslate(t);
     }
 }
