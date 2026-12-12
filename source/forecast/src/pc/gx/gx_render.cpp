@@ -804,9 +804,9 @@ void GetCopySource(int* x, int* y, int* width, int* height) {
     u32 tl = gPCGX.bp[PC_BP_EFB_SRC_TL];
     u32 size = gPCGX.bp[PC_BP_EFB_SRC_SIZE];
     *x = static_cast<int>(tl & 0x3FF);
-    *y = static_cast<int>((tl >> 10) & 0x3FF);
+    *y = static_cast<int>((tl >> 10) & 0xFFF);
     *width = static_cast<int>(size & 0x3FF) + 1;
-    *height = static_cast<int>((size >> 10) & 0x3FF) + 1;
+    *height = static_cast<int>((size >> 10) & 0xFFF) + 1;
     if (*x + *width > PC_GX_EFB_WIDTH) {
         *width = PC_GX_EFB_WIDTH - *x;
     }

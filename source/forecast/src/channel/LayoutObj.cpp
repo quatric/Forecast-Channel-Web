@@ -279,6 +279,7 @@ LayoutObjItem::LayoutObjItem(nw4r::lyt::Pane* rootPane, nw4r::lyt::DrawInfo* dra
     }
 
     mOrigTrans = mPane->GetTranslate();
+    mOrigTrans.y += PortraitEdgeShift(mOrigTrans.y);
     mRect = pane->GetPaneRect(*mDrawInfo);
     mRect.left += mOrigTrans.x;
     mRect.right += mOrigTrans.x;

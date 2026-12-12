@@ -39,7 +39,7 @@
      and the game's own buttons are used; only the Full button is added. */
   body.tall #canvas { top: env(safe-area-inset-top, 0px); height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }
   body.tall #rotate, body.tall #pad { display: none !important; }
-  body.tall #tools { top: calc(env(safe-area-inset-top, 0px) + 6px); right: 6px; opacity: .55; }
+  body.tall #tools { top: calc(env(safe-area-inset-top, 0px) + 44px); right: 6px; opacity: .55; } /* under the game's top button bar, not over it */
 
   @media (orientation: portrait) and (max-width: 900px) {
     :root { --head: calc(48px + env(safe-area-inset-top, 0px)); --pic: 56.25vw; }

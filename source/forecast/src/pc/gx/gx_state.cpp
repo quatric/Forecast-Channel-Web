@@ -129,7 +129,7 @@ void CopyTrigger(u32 data) {
         return;
     }
     u32 width = (s.bp[PC_BP_EFB_SRC_SIZE] & 0x3FF) + 1;
-    u32 height = ((s.bp[PC_BP_EFB_SRC_SIZE] >> 10) & 0x3FF) + 1;
+    u32 height = ((s.bp[PC_BP_EFB_SRC_SIZE] >> 10) & 0xFFF) + 1;
     bool half = (data >> 9) & 1;
     u32 format = ((data >> 4) & 7) | (((data >> 3) & 1) << 3);
     s.texCopyMipmap = half;

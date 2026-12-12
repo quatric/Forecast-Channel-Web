@@ -355,6 +355,7 @@ LayoutButton::LayoutButton(nw4r::lyt::Pane* pane, nw4r::lyt::DrawInfo* drawInfo,
     }
 
     mOrigTrans = mPane->GetTranslate();
+    mOrigTrans.y += PortraitEdgeShift(mOrigTrans.y);
     mRect = found->GetPaneRect(*mDrawInfo);
     mRect.left += mOrigTrans.x;
     mRect.right += mOrigTrans.x;

@@ -170,16 +170,20 @@ static inline s32 GetScreenHeight(void) {
     return gScreenHeight;
 }
 
-// A full-screen layout is authored 456 lines high (its rectangle edges are +-228, or 0 and 456):
-// on the taller portrait screen the edge moves out with the screen.
+// A full-screen layout is authored 456 lines high (+-228 about its centre or 0..456). On the tall portrait
+// screen its projection edges are stretched to the screen height, so one layout unit stays one pixel.
 static inline f32 StretchLayoutEdgeY(f32 y) {
-    if (gScreenHeight == SCREEN_HEIGHT) {
-        return y;
-    }
-    if (y == 228.0f || y == -228.0f) {
-        return y * (f32)gScreenHeight / (f32)SCREEN_HEIGHT;
-    }
+    if (gScreenHeight == SCREEN_HEIGHT) { return y; }
+    if (y == 228.0f || y == -228.0f) { return y * (f32)gScreenHeight / (f32)SCREEN_HEIGHT; }
     return y == 456.0f ? (f32)gScreenHeight : y;
+}
+
+// Portrait screen: a pane hugging the top or bottom edge of the 456-line layout (a button bar) moves out to
+// the matching edge of the tall screen; everything else stays centred.
+static inline f32 PortraitEdgeShift(f32 y) {
+    if (gScreenHeight == SCREEN_HEIGHT) { return 0.0f; }
+    f32 d = 0.5f * (f32)(gScreenHeight - SCREEN_HEIGHT);
+    return y >= 190.0f ? d : (y <= -190.0f ? -d : 0.0f);
 }
 
 static inline f32 GetScreenCenterY(void) {
