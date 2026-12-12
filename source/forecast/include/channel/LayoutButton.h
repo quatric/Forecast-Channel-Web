@@ -150,6 +150,7 @@ public:
     ~ButtonGroup();
 
     void Reset();
+    void FillScreen();
     inline void ResetButtons();
     void ReleaseAll();
     void Calc();

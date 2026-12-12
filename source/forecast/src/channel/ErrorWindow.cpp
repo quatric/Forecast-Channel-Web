@@ -153,8 +153,11 @@ s32 WriteSaveData() {
 ErrorWindow::ErrorWindow(void* arc) {
     mFade = gFade;
     mYesNoLayout = new ButtonGroup(arc, "error3.brlyt", gButtonColors, false);
+    mYesNoLayout->FillScreen();
     mSaveLayout = new ButtonGroup(arc, "error4.brlyt", gButtonColors, false);
+    mSaveLayout->FillScreen();
     mFatalLayout = new ButtonGroup(arc, "error2.brlyt", gButtonColors, false);
+    mFatalLayout->FillScreen();
     Open(0);
 }
 

@@ -23,6 +23,7 @@ WeatherSetting::WeatherSetting(void* arc)
       mCityBrightness(64), mWindBrightness(64), mStatePhase(0), unkBC(0) {
     mSetLayout = new ButtonGroup(arc, "set.brlyt", gButtonColors, false);
     mBaseLayout = new ButtonGroup(arc, "base.brlyt", gButtonColors, false);
+    mBaseLayout->FillScreen();
 
     mKionSet = mSetLayout->FindButton("kion_set");
     if (mKionSet == NULL) {

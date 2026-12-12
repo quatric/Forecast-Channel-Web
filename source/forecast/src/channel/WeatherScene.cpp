@@ -1044,7 +1044,7 @@ BOOL WeatherScene::StateConnect() {
         break;
     case 3:
         mReadResult = ReadSaveData();
-#ifdef TARGET_PC
+#if defined(TARGET_PC) && !defined(__EMSCRIPTEN__) // the web page runs the first-run city flow, as the console does
         if (mReadResult == 1 && gForecastData != NULL && gForecastData->mHeader != NULL &&
             gForecastData->mForecastEntries != NULL && gForecastData->mHeader->mNumForecasts > 0) {
             // PC convenience: there is no save file yet. Pick the first city

@@ -5,11 +5,9 @@ if (typeof window !== "undefined") {
   };
 }
 Module["arguments"] = ["--contents", "/data/contents"];
-// The PAL/UK region the bundled offline data is for (the same values as weather/run-offline.bat).
+// Country, language, area and the save file come from region.js (the browser's locale, kept for next visit).
 Module["preRun"] = (Module["preRun"] || []).concat([function () {
-  ENV["FORECASTCHANNEL_AREA"] = "eur";
-  ENV["FORECASTCHANNEL_COUNTRY"] = "0x6E000000";
-  ENV["FORECASTCHANNEL_LANG"] = "en";
+  channelSetup("forecast");
   // A window taller than wide (a phone held upright) gets a tall screen: 608 units wide and as high as
   // the canvas is (rounded to 2). Sideways, or on a desktop, it is the channel's own 16:9 picture.
   // The shell reloads the page when the window crosses between the two (turning the phone).

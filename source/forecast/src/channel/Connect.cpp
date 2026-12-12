@@ -27,7 +27,9 @@ Connect::Connect(void* arc, ForecastData* data) {
     mShortBuf = MEM2Alloc(0x7000, 0);
     mFade = gFade;
     mConnectLayout = new ButtonGroup(arc, "error1.brlyt", gButtonColors, false);
+    mConnectLayout->FillScreen();
     mErrorLayout = new ButtonGroup(arc, "error0.brlyt", gButtonColors, false);
+    mErrorLayout->FillScreen();
     Start();
 }
 

@@ -7,6 +7,7 @@
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include <nw4r/lyt/lyt_layout.h>
 #include <nw4r/lyt/lyt_pane.h>
+#include <nw4r/lyt/lyt_picture.h>
 #include <nw4r/math.h>
 #include <revolution/GX.h>
 #include <revolution/MTX.h>
@@ -14,6 +15,29 @@
 inline void ButtonGroup::ResetButtons() {
     for (int i = 0; i < mNumButtons; i++) {
         mButtons[i]->Reset();
+    }
+}
+
+// On a tall screen a layout is drawn 1:1 in the middle. FillScreen makes a full-screen background picture (the blue
+// gradient of the settings and question screens) as high as the screen; the rest of the layout stays as authored.
+static void StretchBackground(nw4r::lyt::Pane* pane) {
+    nw4r::lyt::PaneList& list = pane->GetChildList();
+    for (nw4r::lyt::PaneList::Iterator it = list.GetBeginIter(); it != list.GetEndIter(); ++it) {
+        nw4r::lyt::Pane* child = &*it;
+        nw4r::lyt::Size size = child->GetSize();
+        // Only a picture: resizing a container would move the panes anchored inside it.
+        if (nw4r::ut::DynamicCast<nw4r::lyt::Picture*>(child) != NULL && size.width >= 600.0f && size.height >= 450.0f) {
+            size.height = (f32)gScreenHeight;
+            child->SetSize(size);
+        } else {
+            StretchBackground(child);
+        }
+    }
+}
+
+void ButtonGroup::FillScreen() {
+    if (gScreenHeight != SCREEN_HEIGHT) {
+        StretchBackground(mLayout->GetRootPane());
     }
 }
 

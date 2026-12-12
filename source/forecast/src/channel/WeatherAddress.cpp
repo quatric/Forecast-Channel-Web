@@ -10,6 +10,9 @@
 
 #include <wstring.h>
 
+// The list is placed in screen units; on a tall screen the layout is centred, so the list moves down with it.
+#define PortraitShift (0.5f * (GetScreenHeight() - 456))
+
 extern nw4r::ut::Font* gSysFont;
 extern TPLPalette* gCommonTpl;
 extern Color gHighlightColor;
@@ -82,10 +85,10 @@ WeatherAddress::WeatherAddress(void* arc)
     mDownArrowPos.x = 0.0f;
     mDownArrowPos.y = 0.0f;
     mDownArrowPos.z = 0.0f;
-    mListTop = 100.0f;
+    mListTop = 100.0f + PortraitShift;
     mRowHeight = 60.0f;
-    mClipTop = 100.0f;
-    mClipBottom = 393.0f;
+    mClipTop = 100.0f + PortraitShift;
+    mClipBottom = 393.0f + PortraitShift;
     mScrollTarget = 0.0f;
     mScrollMax = 0.0f;
     mScrollMin = 0.0f;
@@ -174,6 +177,7 @@ WeatherAddress::WeatherAddress(void* arc)
     }
 
     mBaseLayout = new ButtonGroup(arc, "base.brlyt", gButtonColors, false);
+    mBaseLayout->FillScreen();
     mListLayout = new ButtonGroup(arc, "set_area1.brlyt", gButtonColors, false);
     mConfirmLayout = new ButtonGroup(arc, "set_area2.brlyt", gButtonColors, false);
 
@@ -471,7 +475,7 @@ void WeatherAddress::DrawCityList() {
     nw4r::ut::Color color;
     Vec quad[4];
 
-    SetScaledScissor(0, 103, GetScreenWidth(), 353);
+    SetScaledScissor(0, 103 + PortraitShift, GetScreenWidth(), 353);
     quad[0].z = quad[1].z = quad[2].z = quad[3].z = 0.0f;
     for (; entry != NULL; entry = entry->mNext) {
         if (!entry->mHidden) {
@@ -513,7 +517,7 @@ void WeatherAddress::DrawAreaList() {
     nw4r::ut::Color color;
     Vec quad[4];
 
-    SetScaledScissor(0, 103, GetScreenWidth(), 353);
+    SetScaledScissor(0, 103 + PortraitShift, GetScreenWidth(), 353);
     quad[0].z = quad[1].z = quad[2].z = quad[3].z = 0.0f;
     for (; entry != NULL; entry = entry->mNext) {
         if (!entry->mHidden) {
@@ -555,7 +559,7 @@ void WeatherAddress::DrawConfirm() {
     Vec quad[4];
 
     pos.x = mListX;
-    pos.y = 150.0f;
+    pos.y = 150.0f + PortraitShift;
     quad[3].z = 0.0f;
     quad[2].z = 0.0f;
     quad[1].z = 0.0f;

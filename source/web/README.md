@@ -79,6 +79,30 @@ the two small sprites (`--sun`, `--news-icon`).
 A site needs `/proxy/forecast/` (or `/proxy/news/`) on its own server, as `serve.py` does; without it the
 channel falls back to the old offline files.
 
+## Country, language and the save file
+
+`region.js` (a pre-js for both pages) picks the console's settings once, from the browser, and keeps them:
+
+- **Country**: the first browser language with a region (`en-GB` is the United Kingdom; `de` is guessed as Germany)
+  gives the Wii country number (the Wii Settings list, plus the extra numbers the WiiLink forecast server answers for,
+  checked with HEAD requests: 171 of the 254 numbers AnyGlobe-Changer lists). Countries it does not serve (most of
+  Africa and the Pacific) start on the United Kingdom.
+- **Area**: Japan (1), the Americas (3 to 52) and everything else (Europe and the rest of the world) are the three
+  regions the channels behave differently in: units, text, the city list, and the languages offered.
+- **Language**: the browser's, if the region offers it (Japan: Japanese or English; the Americas: English, French,
+  Spanish; Europe: English, German, French, Spanish, Italian, Dutch; Russia: English), else English.
+- `?country=DE` (an ISO code or the Wii number), `?lang=de` and `?reset` (forget all of it, and the save file) work
+  on both pages; the country and language are kept for the next visit, so the save file's country always matches.
+- The **save file** (`noerase/savedata.dat`, 32 bytes) lives in `/nand` and is copied to `localStorage` every 2 seconds
+  and when the page is hidden, and restored at start. The Forecast Channel's city and units, and the News Channel's
+  language, stay.
+- First run is the console's: the Forecast Channel asks for the date, then the region and the city (the old
+  convenience of taking the first city is off in the web build); the News Channel shows its language list once
+  (`sFirstBoot` in `d_s_news.cpp`), starting on the browser's language.
+
+Country 100 (Russia) has English only, and the News Channel lists what the news file offers. Both channels' servers
+answer for every language, but only the ones the region's own text covers are picked.
+
 ## Tall (portrait) screen: first slice
 
 The Forecast Channel page, in a window taller than wide (a phone held upright), asks for a 608-wide screen as high as the phone
@@ -89,9 +113,10 @@ The Forecast Channel page, in a window taller than wide (a phone held upright), 
   hit areas (`PortraitEdgeShift` in `System.h`);
 - the pointer maps to the whole window, and the screen is always the narrow (4:3) one.
 
-Known gaps: the Settings and city-picker screens have empty black bands above and below their 456-line content;
-the cyan boxes behind the globe's city labels (a blend approximation) show now that the globe is visible behind
-the hub; the News Channel has no portrait mode yet.
+The settings, city-picker and question screens fill the screen with their own background (`ButtonGroup::FillScreen`)
+and their list moves down with the centred layout (`PortraitShift` in `WeatherAddress.cpp`).
+
+Known gap: the News Channel has no portrait mode yet.
 
 It is automatic: `forecastTall()` in `args-forecastchannel.js` (window height over 1.15 times its width) picks the shape
 when the page starts, and `shell.html` reloads the page when turning the phone or resizing the window crosses it
