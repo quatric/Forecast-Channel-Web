@@ -87,9 +87,9 @@
     #pad button { height: 48px; min-width: 84px; font-size: 16px; }
     body.news #pad { display: none !important; } /* the game's own buttons and swipes do it all */
     /* the News Channel has no tall screen yet: its 16:9 picture sits in the middle of the page, the hint under it */
-    body.news #canvas { top: calc(50% - var(--pic) / 2); }
-    body.news #rotate { top: calc(50% + var(--pic) / 2 + 10px); left: 12px; right: 12px; height: auto; justify-content: center; text-align: center; }
-    body.news #tools { top: calc(env(safe-area-inset-top, 0px) + 8px); }
+    body.news:not(.tall) #canvas { top: calc(50% - var(--pic) / 2); }
+    body.news:not(.tall) #rotate { top: calc(50% + var(--pic) / 2 + 10px); left: 12px; right: 12px; height: auto; justify-content: center; text-align: center; }
+    body.news:not(.tall) #tools { top: calc(env(safe-area-inset-top, 0px) + 8px); }
   }
 </style>
 </head>
@@ -147,14 +147,13 @@
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   }
   window.addEventListener('resize', sizeCanvas);
-  // The Forecast Channel picks its screen shape when it starts: turning the phone (or reshaping the
+  // The channels pick their screen shape when they start: turning the phone (or reshaping the
   // window) across upright/sideways starts it again.
   var reshape;
   function checkShape() {
     clearTimeout(reshape);
     reshape = setTimeout(function () {
-      if (document.body.classList.contains('forecast') && window.forecastTall &&
-          window.forecastTall() !== document.body.classList.contains('tall')) { location.reload(); }
+      if (window.channelTall && window.channelTall() !== document.body.classList.contains('tall')) { location.reload(); }
     }, 400);
   }
   window.addEventListener('orientationchange', checkShape);

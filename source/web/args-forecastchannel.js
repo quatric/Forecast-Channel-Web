@@ -1,6 +1,6 @@
 // The Forecast Channel page: its command line and its title.
 if (typeof window !== "undefined") {
-  window.forecastTall = function () {
+  window.channelTall = function () {
     return !/[?&]tall=(0|false|no)\b/.test(location.search) && window.innerHeight > window.innerWidth * 1.15;
   };
 }
@@ -12,7 +12,7 @@ Module["preRun"] = (Module["preRun"] || []).concat([function () {
   // the canvas is (rounded to 2). Sideways, or on a desktop, it is the channel's own 16:9 picture.
   // The shell reloads the page when the window crosses between the two (turning the phone).
   // ?tall=0 keeps the 16:9 picture. shortcut: the shape is picked at start, so a reload loses the channel's place.
-  if (window.forecastTall()) {
+  if (window.channelTall()) {
     document.body.classList.add("tall");
     var box = document.getElementById("canvas").getBoundingClientRect();
     ENV["FORECASTCHANNEL_PORTRAIT_HEIGHT"] = String(Math.min(2000, Math.round(608 * box.height / box.width / 2) * 2));

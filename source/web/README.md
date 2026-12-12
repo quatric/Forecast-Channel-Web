@@ -123,10 +123,8 @@ The Forecast Channel page, in a window taller than wide (a phone held upright), 
 The settings, city-picker and question screens fill the screen with their own background (`ButtonGroup::FillScreen`)
 and their list moves down with the centred layout (`PortraitShift` in `WeatherAddress.cpp`).
 
-Known gap: the News Channel has no portrait mode yet.
-
-It is automatic: `forecastTall()` in `args-forecastchannel.js` (window height over 1.15 times its width) picks the shape
-when the page starts, and `shell.html` reloads the page when turning the phone or resizing the window crosses it
+It is automatic: `channelTall()` in `args-forecastchannel.js` and `args-newschannel.js` (window height over 1.15 times its
+width) picks the shape when the page starts, and `shell.html` reloads the page when turning the phone or resizing the window crosses it
 (the channel's place is lost). `?tall=0` keeps the 16:9 picture.
 
 A tap shorter than a frame is missed by the game (it polls input once per frame); `touch.js` holds a tap for a few frames.
@@ -162,5 +160,13 @@ translucent status bar under `viewport-fit=cover`), so the address bar is gone w
 The server must send the manifest as `application/manifest+json`: Caddy does not know `.webmanifest`, and with
 `nosniff` Safari then ignores it (`deploy/Caddyfile.container`).
 
-Known gap: the News Channel has no tall screen. Its frame is 456 lines high in many places, so in a window taller than
-wide the 16:9 picture sits in the middle of the page with no buttons (the game's own buttons, taps and swipes do it all).
+## The News Channel on a tall screen
+
+The News Channel asks for the same tall screen (`NEWSCHANNEL_PORTRAIT_HEIGHT`). Its frame is 456 lines high in a hundred
+places, so every screen still draws into a 456-line picture in the middle (`GetScreenInset()` lines above and below;
+`GetScreenHeight()` stays 456) and the default scissor clips to it. Around it `Draw2D_FillSurround` (`System.cpp`) tiles the
+common paper texture, mirrored from the picture's edges. The globe, behind the article and in its own view, is not clipped and
+fills the screen (its camera takes the whole height). The pointer maps to the whole window and its y stays in the picture's
+0 to 456 lines (`KPADRect`), the fader, the cursor effect and the boot ortho cover the whole screen, and the GX layer takes
+frame heights over 1024 lines (12-bit copy rectangles; the fade texture and MEM2 are larger in the web build).
+No pad is shown (the game's own buttons, taps and swipes do it all).

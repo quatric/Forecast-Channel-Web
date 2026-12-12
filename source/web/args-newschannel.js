@@ -1,8 +1,21 @@
 // The News Channel page: its command line (Emscripten passes it as argv) and its
 // title. The data is preloaded under /data by build.sh.
+if (typeof window !== "undefined") {
+  window.channelTall = function () {
+    return !/[?&]tall=(0|false|no)\b/.test(location.search) && window.innerHeight > window.innerWidth * 1.15;
+  };
+}
 Module["arguments"] = ["--boot", "--dol", "/data/sys/main.dol", "--contents", "/data/contents"];
 Module["preRun"] = (Module["preRun"] || []).concat([function () {
   channelSetup("news"); // country, language, area and the save file (region.js)
+  // A window taller than wide (a phone held upright) gets a tall screen: 608 units wide and as high as the
+  // canvas is (rounded to 2); the 456-line picture stays in the middle. The shell reloads the page when the window
+  // crosses between the two. ?tall=0 keeps the 16:9 picture.
+  if (window.channelTall()) {
+    document.body.classList.add("tall");
+    var box = document.getElementById("canvas").getBoundingClientRect();
+    ENV["NEWSCHANNEL_PORTRAIT_HEIGHT"] = String(Math.min(2000, Math.round(608 * box.height / box.width / 2) * 2));
+  }
 }]);
 if (typeof document !== "undefined") { // pre-js also runs in the pthread workers
   document.body.classList.add("news");
