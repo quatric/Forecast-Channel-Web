@@ -22,7 +22,7 @@ def small_icon(path):
     return out
 
 
-def social(cover, out_path, search, frac=0.6):
+def social(cover, out_path, search, frac=0.6, content=None):
     """1200 x 630 link-preview picture from a GameTDB front cover: the title (the white text found inside
     `search`) centred, at `frac` of the width, with the cover's own background carried on past the
     panel's edges so there is the same room above and below it as beside it."""
@@ -31,8 +31,11 @@ def social(cover, out_path, search, frac=0.6):
     region = img.crop(search).convert("L").point(lambda v: 255 if v > 235 else 0)
     left, top, right, bottom = region.getbbox()
     left, right, top, bottom = left + x0, right + x0, top + y0, bottom + y0
+    if content:         # frame more than the title (the News cover's world map sits under it)
+        left, top, right, bottom = content
     cx, cy = (left + right) / 2, (top + bottom) / 2
-    fw = int(round((right - left) / frac))      # the frame's width in cover pixels
+    # the frame's width in cover pixels: the content takes `frac` of it, in both directions
+    fw = int(round(max((right - left) / frac, (bottom - top) * 1200 / 630 / frac)))
     fh = int(round(fw * 630 / 1200))
     fx0, fy0 = int(round(cx - fw / 2)), int(round(cy - fh / 2))
     frame = Image.new("RGB", (fw, fh))
@@ -76,7 +79,8 @@ def main():
     for size, name in [(180, "apple-touch-icon.png"), (192, "icon-192.png"), (512, "icon-512.png")]:
         sq.resize((size, size), Image.LANCZOS).save(os.path.join(n, name))
     favicons(small_icon(a.news_icon), n)
-    social(a.news_cover, os.path.join(n, "og-image.png"), (552, 120, 1024, 440))
+    social(a.news_cover, os.path.join(n, "og-image.png"), (552, 120, 1024, 440),
+           frac=0.62, content=(611, 228, 948, 458))   # title and world map, whole
 
 
 if __name__ == "__main__":
