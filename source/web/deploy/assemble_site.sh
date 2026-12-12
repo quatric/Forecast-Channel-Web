@@ -10,6 +10,8 @@ for f in robots.txt sitemap.xml llms.txt manifest.webmanifest apple-touch-icon.p
          og-image.png favicon-32.png favicon.ico; do
     cp "$here/site/$site/$f" "$out/"
 done
+# The Rodin font of the on-screen controls (web/fonts/, not in git); the page falls back to the system font without it.
+cp "$here"/fonts/*.woff2 "$out/" 2>/dev/null || echo "warning: no font files in web/fonts" >&2
 # Cloudflare gives .js files a four-hour browser cache whatever the server says, and the script and the wasm are built
 # together: a phone with yesterday's script and today's wasm does not start. A hash in the script's address fixes that.
 hash="$(shasum "$out/${site}channel.js" | cut -c1-10)"

@@ -39,21 +39,16 @@ static void StretchBackground(nw4r::lyt::Pane* pane) {
 // The weather pages (today, week, life) are authored for 456 lines. On a tall screen their panes keep their size
 // and drawing but are moved apart vertically, so the page fills the space between the belts instead of sitting
 // in a small block in the middle.
-static void SpreadPage(nw4r::lyt::Pane* root) {
+static void SpreadPage(nw4r::lyt::Pane* root, bool keepSpacing) {
     f32 spread = 0.75f * (f32)gScreenHeight / (f32)SCREEN_HEIGHT;
     nw4r::lyt::PaneList& list = root->GetChildList();
     for (nw4r::lyt::PaneList::Iterator it = list.GetBeginIter(); it != list.GetEndIter(); ++it) {
         nw4r::math::VEC3 t = it->GetTranslate();
-        if (strncmp(it->GetName(), "week_", 5) == 0) {
-            // A week column is a fixed-size panel (week_?B) with its day, icon and temperatures inside: keep them where
-            // they are in the panel (the header row is at 74) and move only the whole column.
-            t.y = (t.y - 74.0f) + 74.0f * spread;
-        } else {
-            t.y *= spread;
-        }
-        // the wind belt sits right above the strip with the update time at the bottom of the screen
         if (strcmp(it->GetName(), "belt_wind") == 0 || strcmp(it->GetName(), "wind_telop") == 0) {
+            // the wind belt sits right above the strip with the update time at the bottom of the screen
             t.y = -0.5f * (f32)gScreenHeight + 120.0f;
+        } else if (!keepSpacing) {
+            t.y *= spread;
         }
         it->SetTranslate(t);
     }
@@ -79,7 +74,9 @@ ButtonGroup::ButtonGroup(void* arc, const char* layoutName, ButtonColors* colors
         (strncmp(layoutName, "day_nWW", 7) == 0 || strncmp(layoutName, "day_nJP", 7) == 0 ||
          strncmp(layoutName, "week_n", 6) == 0 || strncmp(layoutName, "life_nWW", 8) == 0 ||
          strncmp(layoutName, "life_nJP", 8) == 0)) {
-        SpreadPage(mLayout->GetRootPane());
+        // The today, tomorrow and week pages keep their own spacing (the temperature, its words and the week's columns are
+        // made to sit together): only the wind belt moves. The life pages are spread apart.
+        SpreadPage(mLayout->GetRootPane(), strncmp(layoutName, "life_", 5) != 0);
         savedBand = gPortraitBand;   // already spread: the buttons must not be moved to the edges as well
         gPortraitBand = 1.0e9f;
     }

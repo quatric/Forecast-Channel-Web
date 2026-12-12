@@ -6,6 +6,9 @@
 // os_cache.cpp. All of it works before main(): NW4R's global constructors
 // call the OS, so nothing here depends on OSInit() having run.
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 #include <cstdarg>
 #include <cstdio>
 #include <cstdlib>
@@ -199,15 +202,25 @@ void PCOSExit(int code) {
 
 // None of these return on the Wii: the console powers off, goes back to the
 // Wii Menu or starts the program again.
+// The web build has no Wii Menu to go back to: leaving the channel starts the page again.
+static void PCWebReload() {
+#ifdef __EMSCRIPTEN__
+    MAIN_THREAD_EM_ASM({ location.reload(); });
+#endif
+}
+
 void OSShutdownSystem(void) {
+    PCWebReload();
     EndProgram("OSShutdownSystem");
 }
 
 void OSReturnToMenu(void) {
+    PCWebReload();
     EndProgram("OSReturnToMenu");
 }
 
 void OSRestart(u32) {
+    PCWebReload();
     EndProgram("OSRestart");
 }
 

@@ -1,0 +1,2 @@
+# The Rodin font files are not kept in git (a commercial font); copy them here before assembling a site.
+*.woff2

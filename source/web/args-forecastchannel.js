@@ -10,12 +10,14 @@ Module["preRun"] = (Module["preRun"] || []).concat([function () {
   channelSetup("forecast");
   // A window taller than wide (a phone held upright) gets a tall screen: 608 units wide and as high as
   // the canvas is (rounded to 2). Sideways, or on a desktop, it is the channel's own 16:9 picture.
-  // The shell reloads the page when the window crosses between the two (turning the phone).
-  // ?tall=0 keeps the 16:9 picture. shortcut: the shape is picked at start, so a reload loses the channel's place.
+  // The page keeps that shape when the window changes (the shell fits the canvas into it): no reload.
+  // ?tall=0 keeps the 16:9 picture. shortcut: the shape is picked at start; turning the phone leaves the tall screen small in a wide window.
   if (window.channelTall()) {
     document.body.classList.add("tall");
     var box = document.getElementById("canvas").getBoundingClientRect();
-    ENV["FORECASTCHANNEL_PORTRAIT_HEIGHT"] = String(Math.min(2000, Math.round(608 * box.height / box.width / 2) * 2));
+    var tallHeight = Math.min(2000, Math.round(608 * box.height / box.width / 2) * 2);
+    ENV["FORECASTCHANNEL_PORTRAIT_HEIGHT"] = String(tallHeight);
+    window.tallAspect = 608 / tallHeight; // the shell keeps the canvas this shape
   }
 }]);
 if (typeof document !== "undefined") { // pre-js also runs in the pthread workers

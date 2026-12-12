@@ -124,8 +124,9 @@ The settings, city-picker and question screens fill the screen with their own ba
 and their list moves down with the centred layout (`PortraitShift` in `WeatherAddress.cpp`).
 
 It is automatic: `channelTall()` in `args-forecastchannel.js` and `args-newschannel.js` (window height over 1.15 times its
-width) picks the shape when the page starts, and `shell.html` reloads the page when turning the phone or resizing the window crosses it
-(the channel's place is lost). `?tall=0` keeps the 16:9 picture.
+width) picks the shape when the page starts, and the shape is kept for the life of the page: turning the phone, switching apps or resizing the window does not
+reload anything. `sizeCanvas()` in `shell.html` fits the canvas (CSS size only, the game's buffer stays as SDL made it) into
+the free area at the shape's proportions. `?tall=0` keeps the 16:9 picture.
 
 A tap shorter than a frame is missed by the game (it polls input once per frame); `touch.js` holds a tap for a few frames.
 To test with a script, hold the key or the mouse button for 150 ms or more.
@@ -142,6 +143,8 @@ tells the game through exported functions in `src/pc/sdk/vi.cpp` (`pc_set_touch`
   follows the finger (the News Channel's bars slide in when it points at an edge) and lifting it is a click.
   `PCVIMarkGlobe()` (called while the globe takes input: `WeatherAround::CalcActive`, the News Channel's globe layout)
   tells the page which of the two it is.
+- **A flick on the globe** goes on spinning: the pointer carries on at the finger's speed (capped) and slows down; touching the
+  globe stops it (`FLING_*` in `touch.js`).
 - **A swipe** up or down presses the control pad's down or up: the next or the previous Forecast Channel page, scrolling
   a headline list or an article.
 - **Two fingers**: hold one on the globe (that is A) and turn a second around it; clockwise turns the globe clockwise.
@@ -151,6 +154,9 @@ tells the game through exported functions in `src/pc/sdk/vi.cpp` (`pc_set_touch`
 - The page cannot be pinched, double-tapped to zoom or scrolled.
 - **Sound button** (the note in the corner): the game's `AudioContext` is wrapped (`shell.html`) so its output goes through
   a gain the button closes, and a tap resumes it (browsers start audio suspended). It is kept in `localStorage`.
+  The Full (corner symbol) and sound buttons sit side by side at the top right. Text on the page uses the Rodin font
+  (`web/fonts/*.woff2`, copied in by `assemble_site.sh`; the font is a commercial one and is not in git).
+  "Wii Menu" in either channel reloads the page (`OSReturnToMenu`/`OSRestart` in `os.cpp`).
   The Full button is hidden on iOS (no full screen for a page) and in an installed app.
 
 ## Installing on a home screen
@@ -164,8 +170,9 @@ The server must send the manifest as `application/manifest+json`: Caddy does not
 
 The News Channel asks for the same tall screen (`NEWSCHANNEL_PORTRAIT_HEIGHT`). Its frame is 456 lines high in a hundred
 places, so every screen still draws into a 456-line picture in the middle (`GetScreenInset()` lines above and below;
-`GetScreenHeight()` stays 456) and the default scissor clips to it. Around it `Draw2D_FillSurround` (`System.cpp`) tiles the
-common paper texture, mirrored from the picture's edges. The globe, behind the article and in its own view, is not clipped and
+`GetScreenHeight()` stays 456) and the default scissor clips to it. The paper behind everything is stretched over the whole screen (`Draw2D_Tex`, and `Draw2D_FillSurround` for screens
+that draw none), and the bars along the top and the bottom of a layout move out to the screen's edges (`PaneButton`, hit
+areas with them). The article text runs from the top of the screen to its bottom (`kArticleTop()` in `MainScreen.cpp`). The globe, behind the article and in its own view, is not clipped and
 fills the screen (its camera takes the whole height). The pointer maps to the whole window and its y stays in the picture's
 0 to 456 lines (`KPADRect`), the fader, the cursor effect and the boot ortho cover the whole screen, and the GX layer takes
 frame heights over 1024 lines (12-bit copy rectangles; the fade texture and MEM2 are larger in the web build).

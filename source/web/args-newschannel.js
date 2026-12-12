@@ -9,12 +9,14 @@ Module["arguments"] = ["--boot", "--dol", "/data/sys/main.dol", "--contents", "/
 Module["preRun"] = (Module["preRun"] || []).concat([function () {
   channelSetup("news"); // country, language, area and the save file (region.js)
   // A window taller than wide (a phone held upright) gets a tall screen: 608 units wide and as high as the
-  // canvas is (rounded to 2); the 456-line picture stays in the middle. The shell reloads the page when the window
-  // crosses between the two. ?tall=0 keeps the 16:9 picture.
+  // canvas is (rounded to 2); the 456-line picture stays in the middle. The page keeps that shape when the window
+  // changes (the shell fits the canvas into it): no reload. ?tall=0 keeps the 16:9 picture.
   if (window.channelTall()) {
     document.body.classList.add("tall");
     var box = document.getElementById("canvas").getBoundingClientRect();
-    ENV["NEWSCHANNEL_PORTRAIT_HEIGHT"] = String(Math.min(2000, Math.round(608 * box.height / box.width / 2) * 2));
+    var tallHeight = Math.min(2000, Math.round(608 * box.height / box.width / 2) * 2);
+    ENV["NEWSCHANNEL_PORTRAIT_HEIGHT"] = String(tallHeight);
+    window.tallAspect = 608 / tallHeight; // the shell keeps the canvas this shape
   }
 }]);
 if (typeof document !== "undefined") { // pre-js also runs in the pthread workers

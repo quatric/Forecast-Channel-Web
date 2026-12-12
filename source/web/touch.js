@@ -7,11 +7,17 @@
 //  - One finger is the Wii Remote's pointer. On the globe it also holds A, so dragging spins the globe; everywhere
 //    else the pointer follows the finger and A is a click when the finger lifts (a tap). A quick swipe up or down
 //    presses the control pad's down or up: the next or the previous page of the Forecast Channel, the headline list.
+//  - Lifting a finger that is still moving on the globe lets it coast: the pointer goes on with the finger's speed and
+//    slows down (a flick spins the globe on, capped so it never runs away); touching the globe stops it.
 //  - A second finger turned around the first twists the globe (the remote's twist; Q and E do it on a keyboard).
 //  - Every key (a keyboard, the on-screen buttons) is passed on too, so the shortcuts work without keyboard focus.
 //  - The page cannot be pinched, double-tapped or scrolled.
 if (typeof window !== "undefined") (function () {
   var TAP_PX = 14, SWIPE_PX = 48, TAP_MS = 600, SWIPE_MS = 800, HOLD_MS = 110, LEAD_MS = 240;
+  // The coasting globe: speeds in pixels per millisecond, friction per 16 ms, and the part of the canvas the pointer may
+  // use (it goes round to the other side at the edge, short of the game's buttons and bars there).
+  var FLING_MIN = 0.35, FLING_MAX = 2.2, FRICTION = 0.95, FLING_STOP = 0.05, SAMPLE_MS = 90;
+  var BOX_X = [0.06, 0.94], BOX_Y = [0.16, 0.84];
 
   function mod() { return typeof Module !== "undefined" ? Module : null; }
   function call(name) {
@@ -50,6 +56,40 @@ if (typeof window !== "undefined") (function () {
     return [(t.clientX - r.left) / r.width, (t.clientY - r.top) / r.height];
   }
   function point(on, x, y, a) { call("_pc_set_touch", on ? 1 : 0, x, y, a ? 1 : 0); }
+  var fling = null;
+  function stopFling() {
+    if (!fling) { return; }
+    clearInterval(fling.timer);
+    var g = fling;
+    fling = null;
+    point(true, g.x, g.y, false);
+    setTimeout(function () { if (!finger && !fling) { point(false, g.x, g.y, false); } }, 40);
+  }
+  function startFling(x, y, vx, vy) { // x, y in canvas fractions, speeds in canvas fractions per ms
+    var r = canvas.getBoundingClientRect();
+    fling = { x: x, y: y, vx: vx, vy: vy, last: performance.now(), pause: 0, r: r, timer: 0 };
+    fling.timer = setInterval(function () {
+      var g = fling;
+      if (!g) { return; }
+      var now = performance.now(), dt = Math.min(50, now - g.last);
+      g.last = now;
+      if (g.pause) { // A is up while the pointer is put on the other side
+        if (now >= g.pause) { g.pause = 0; point(true, g.x, g.y, true); }
+        return;
+      }
+      var damp = Math.pow(FRICTION, dt / 16);
+      g.vx *= damp; g.vy *= damp;
+      if (Math.hypot(g.vx * g.r.width, g.vy * g.r.height) < FLING_STOP) { stopFling(); return; }
+      g.x += g.vx * dt; g.y += g.vy * dt;
+      var wrapped = false;
+      if (g.x > BOX_X[1]) { g.x = BOX_X[0] + (g.x - BOX_X[1]); wrapped = true; }
+      else if (g.x < BOX_X[0]) { g.x = BOX_X[1] - (BOX_X[0] - g.x); wrapped = true; }
+      if (g.y > BOX_Y[1]) { g.y = BOX_Y[0] + (g.y - BOX_Y[1]); wrapped = true; }
+      else if (g.y < BOX_Y[0]) { g.y = BOX_Y[1] - (BOX_Y[0] - g.y); wrapped = true; }
+      if (wrapped) { point(true, g.x, g.y, false); g.pause = now + 50; return; }
+      point(true, g.x, g.y, true);
+    }, 16);
+  }
   function find(list, id) {
     for (var i = 0; i < list.length; i++) { if (list[i].identifier === id) { return list[i]; } }
     return null;
@@ -60,11 +100,12 @@ if (typeof window !== "undefined") (function () {
 
   function start(e) {
     e.preventDefault();
+    stopFling();
     if (e.touches.length === 2) { base = angle(e.touches); }
     if (finger) { return; }
     var t = e.changedTouches[0], p = where(t);
     finger = { id: t.identifier, x0: t.clientX, y0: t.clientY, x: p[0], y: p[1], cx: t.clientX, cy: t.clientY,
-               t0: performance.now(), globe: call("_pc_globe_screen") === 1, a: false, timer: 0 };
+               t0: performance.now(), globe: call("_pc_globe_screen") === 1, a: false, timer: 0, samples: [] };
     point(true, p[0], p[1], false);
     // The globe is grabbed where the finger came down: A follows a frame after the pointer, so the game sees it there.
     if (finger.globe) {
@@ -83,6 +124,9 @@ if (typeof window !== "undefined") (function () {
     if (!t) { return; }
     var p = where(t);
     finger.x = p[0]; finger.y = p[1]; finger.cx = t.clientX; finger.cy = t.clientY;
+    var now = performance.now();
+    finger.samples.push({ t: now, x: t.clientX, y: t.clientY });
+    while (finger.samples.length > 2 && now - finger.samples[0].t > 3 * SAMPLE_MS) { finger.samples.shift(); }
     point(true, p[0], p[1], finger.a);
   }
   function end(e) {
@@ -93,8 +137,19 @@ if (typeof window !== "undefined") (function () {
     finger = null;
     clearTimeout(f.timer);
     var dx = f.cx - f.x0, dy = f.cy - f.y0, ms = performance.now() - f.t0;
-    if (f.a) { // the globe: let go after a few frames, wherever the finger is
-      setTimeout(function () { if (!finger) { point(false, f.x, f.y, false); } }, 40);
+    if (f.a) { // the globe: coast on if the finger was still moving, else let go after a few frames
+      var now = performance.now(), from = null;
+      for (var i = 0; i < f.samples.length; i++) { if (now - f.samples[i].t <= SAMPLE_MS) { from = f.samples[i]; break; } }
+      if (from && e.type !== "touchcancel") {
+        var span = Math.max(16, now - from.t), r = canvas.getBoundingClientRect();
+        var vx = (f.cx - from.x) / span, vy = (f.cy - from.y) / span, speed = Math.hypot(vx, vy);
+        if (speed >= FLING_MIN) {
+          var k = Math.min(1, FLING_MAX / speed);
+          startFling(f.x, f.y, vx * k / r.width, vy * k / r.height);
+          return;
+        }
+      }
+      setTimeout(function () { if (!finger && !fling) { point(false, f.x, f.y, false); } }, 40);
       return;
     }
     if (e.type === "touchcancel") { point(false, f.x, f.y, false); return; }
