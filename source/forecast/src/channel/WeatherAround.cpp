@@ -437,6 +437,10 @@ void WeatherAround::UpdateZoomButtons() {
     }
 }
 
+#ifdef TARGET_PC
+void PCVIMarkGlobe(); // src/pc/sdk/vi.cpp: the page's touch layer drags the globe here and taps elsewhere
+#endif
+
 void WeatherAround::Calc() {
     if (mTempUnit != gTempUnit) {
         mTempUnit = gTempUnit;
@@ -456,6 +460,9 @@ static f32 sBackSpeedX = 0.0f;
 static f32 sBackSpeedY = 0.0f;
 
 void WeatherAround::CalcActive() {
+#ifdef TARGET_PC
+    PCVIMarkGlobe();
+#endif
     mInputActive = TRUE;
     mCanSelect = TRUE;
     mNextPressed = FALSE;

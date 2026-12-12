@@ -86,7 +86,7 @@ channel falls back to the old offline files.
 - **Country**: the first browser language with a region (`en-GB` is the United Kingdom; `de` is guessed as Germany)
   gives the Wii country number (the Wii Settings list, plus the extra numbers the WiiLink forecast server answers for,
   checked with HEAD requests: 171 of the 254 numbers AnyGlobe-Changer lists). Countries it does not serve (most of
-  Africa and the Pacific) start on the United Kingdom.
+  Africa and the Pacific) start on the United States (country 049), which is also where a browser that names no country starts.
 - **Area**: Japan (1), the Americas (3 to 52) and everything else (Europe and the rest of the world) are the three
   regions the channels behave differently in: units, text, the city list, and the languages offered.
 - **Language**: the browser's, if the region offers it (Japan: Japanese or English; the Americas: English, French,
@@ -125,19 +125,42 @@ and their list moves down with the centred layout (`PortraitShift` in `WeatherAd
 
 Known gap: the News Channel has no portrait mode yet.
 
-## Twisting the globe
-
-On the console you turn the globe by holding A on it and twisting the Wii Remote. Both channels read the remote's
-twist from `status.horizon` and turn the globe past 30 degrees of it. Here:
-
-- on a touch screen, hold one finger on the globe (that is A) and turn a second finger around it (`twist.js`; clockwise
-  turns the globe clockwise). The page sees both fingers, the game only the one that becomes the mouse, so the page
-  tells it the angle through `pc_set_twist` (`src/pc/sdk/vi.cpp`);
-- on a keyboard, hold A (Enter, Space, Z or the mouse) on the globe and hold E (clockwise) or Q (counterclockwise).
-
 It is automatic: `forecastTall()` in `args-forecastchannel.js` (window height over 1.15 times its width) picks the shape
 when the page starts, and `shell.html` reloads the page when turning the phone or resizing the window crosses it
 (the channel's place is lost). `?tall=0` keeps the 16:9 picture.
 
-A tap shorter than a frame is missed by the game (it polls input once per frame); real touch taps last longer.
+A tap shorter than a frame is missed by the game (it polls input once per frame); `touch.js` holds a tap for a few frames.
 To test with a script, hold the key or the mouse button for 150 ms or more.
+
+## Touch, keys and sound (`touch.js`, the pre-js for both pages)
+
+SDL, in this build, gets no finger from a touch screen (it follows a mouse that has entered the window) and, on iOS,
+never has the keyboard focus the game asks for before it reads a key. So the page reads fingers and keys itself and
+tells the game through exported functions in `src/pc/sdk/vi.cpp` (`pc_set_touch`, `pc_set_key`, `pc_set_twist`,
+`pc_globe_screen`); the game thread reads them from shared memory (`PCVIGetPointer`, `PCVIGetMouseButtons`,
+`PCVIGetKey`, `PCVIGetTwist`).
+
+- **One finger** is the remote's pointer. On the globe it also holds A, so dragging spins it. Elsewhere the pointer
+  follows the finger (the News Channel's bars slide in when it points at an edge) and lifting it is a click.
+  `PCVIMarkGlobe()` (called while the globe takes input: `WeatherAround::CalcActive`, the News Channel's globe layout)
+  tells the page which of the two it is.
+- **A swipe** up or down presses the control pad's down or up: the next or the previous Forecast Channel page, scrolling
+  a headline list or an article.
+- **Two fingers**: hold one on the globe (that is A) and turn a second around it; clockwise turns the globe clockwise.
+  The game reads it as the remote's twist and turns the globe past 30 degrees of it. On a keyboard hold A on the globe
+  and hold E (clockwise) or Q (counterclockwise).
+- **Keys** (a keyboard, the on-screen buttons) are passed on too, so the shortcuts work without keyboard focus.
+- The page cannot be pinched, double-tapped to zoom or scrolled.
+- **Sound button** (the note in the corner): the game's `AudioContext` is wrapped (`shell.html`) so its output goes through
+  a gain the button closes, and a tap resumes it (browsers start audio suspended). It is kept in `localStorage`.
+  The Full button is hidden on iOS (no full screen for a page) and in an installed app.
+
+## Installing on a home screen
+
+Both pages are web apps (`manifest.webmanifest`, `display: standalone`, the `apple-mobile-web-app-*` tags, a
+translucent status bar under `viewport-fit=cover`), so the address bar is gone when it is added to the home screen.
+The server must send the manifest as `application/manifest+json`: Caddy does not know `.webmanifest`, and with
+`nosniff` Safari then ignores it (`deploy/Caddyfile.container`).
+
+Known gap: the News Channel has no tall screen. Its frame is 456 lines high in many places, so in a window taller than
+wide the 16:9 picture sits in the middle of the page with no buttons (the game's own buttons, taps and swipes do it all).

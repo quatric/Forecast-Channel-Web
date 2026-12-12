@@ -44,6 +44,8 @@ bool PCVIGetKey(int scancode);
 // A is held). In the browser the page sets it from a two-finger turn (web/twist.js); Q and E stand in for it on a
 // keyboard (-45 and +45). 0 when nothing is twisting.
 f32 PCVIGetTwist();
+// The globe is on the screen this frame (a finger drags it there; anywhere else it points and taps).
+void PCVIMarkGlobe();
 
 // Switches the window between fullscreen (the desktop's mode) and windowed.
 // Does nothing without a visible window. The second function counts the

@@ -1,6 +1,7 @@
 {
   "name": "Wii News Channel",
   "short_name": "News Channel",
+  "id": "/",
   "description": "Read live headlines on the Wii News Channel in your web browser, with the slide show and the spinning news globe, using WiiLink's news servers. An unofficial fan port that works on phones.",
   "start_url": "/",
   "scope": "/",
@@ -19,5 +20,8 @@
       "sizes": "512x512",
       "type": "image/png"
     }
+  ],
+  "display_override": [
+    "standalone"
   ]
 }

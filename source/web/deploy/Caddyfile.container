@@ -7,6 +7,10 @@
 
 (site) {
 	encode zstd gzip
+	# Caddy does not know .webmanifest; with nosniff below, Safari ignores a manifest sent without its type, and the
+	# installed app opens with the browser's address bar.
+	@manifest path /manifest.webmanifest
+	header @manifest Content-Type application/manifest+json
 	header {
 		# SharedArrayBuffer (the game's threads) needs a cross-origin isolated page.
 		Cross-Origin-Opener-Policy same-origin

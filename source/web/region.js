@@ -30,7 +30,7 @@ if (typeof window !== "undefined") (function () {
     IL: 180, MD: 207, UA: 208, MA: 219
   };
   var LANGS = ["ja", "en", "de", "fr", "es", "it", "nl"]; // the console's language numbers
-  var DEFAULT_COUNTRY = 110; // the United Kingdom, as the page was before it asked the browser
+  var DEFAULT_COUNTRY = 49; // the United States (the Wii's country 049), when the browser names no country the servers cover
 
   // The three regions the channels behave differently in: Japan, the Americas, and Europe, which the
   // console lumps in with the rest of the world.

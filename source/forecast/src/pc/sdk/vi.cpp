@@ -340,16 +340,42 @@ void PCVIGetPictureRect(int* x, int* y, int* width, int* height) {
     *height = ph;
 }
 
+#ifdef __EMSCRIPTEN__
+// What the page (web/touch.js) tells the game. SDL gets neither a touch screen's finger (it needs a mouse that has
+// entered the window) nor the keys of a keyboard or the on-screen pad when the page has no keyboard focus, which is
+// the normal state on iOS; so the page reads them itself and the game thread reads them from shared memory.
+static volatile float sPageTwist;              // two fingers: how far they have turned (degrees, clockwise +)
+static volatile unsigned char sPageKeys[512];  // keys held, by SDL scancode
+static volatile int sTouchOn;                  // a finger is the pointer
+static volatile int sTouchA;                   // ... and presses A (the left mouse button)
+static volatile float sTouchX, sTouchY;        // ... where, as a fraction of the canvas
+static volatile u32 sGlobeFrame;               // the last frame the globe was on the screen
+#endif
+
 bool PCVIGetPointer(f32* x, f32* y) {
-    if (s.window == nullptr || SDL_GetMouseFocus() != s.window) {
+    float mx, my;
+    bool touch = false;
+#ifdef __EMSCRIPTEN__
+    touch = sTouchOn != 0 && s.window != nullptr;
+#endif
+    if (!touch && (s.window == nullptr || SDL_GetMouseFocus() != s.window)) {
         return false;
     }
-    float mx, my;
-    SDL_GetMouseState(&mx, &my);
     int px, py, pw, ph;
     PCVIGetPictureRect(&px, &py, &pw, &ph);
     if (pw <= 0 || ph <= 0) {
         return false;
+    }
+#ifdef __EMSCRIPTEN__
+    if (touch) {
+        int w = 0, h = 0;
+        SDL_GetWindowSize(s.window, &w, &h);
+        mx = sTouchX * static_cast<f32>(w);
+        my = sTouchY * static_cast<f32>(h);
+    } else
+#endif
+    {
+        SDL_GetMouseState(&mx, &my);
     }
     f32 nx = (mx - static_cast<f32>(px)) / static_cast<f32>(pw) * 2.0f - 1.0f;
     f32 ny = (my - static_cast<f32>(py)) / static_cast<f32>(ph) * 2.0f - 1.0f;
@@ -362,6 +388,11 @@ bool PCVIGetPointer(f32* x, f32* y) {
 }
 
 u32 PCVIGetMouseButtons() {
+#ifdef __EMSCRIPTEN__
+    if (sTouchOn != 0) {
+        return sTouchA != 0 ? PC_MOUSE_LEFT : 0;
+    }
+#endif
     // Mouse buttons count only while the pointer is over the window.
     if (s.window == nullptr || SDL_GetMouseFocus() != s.window) {
         return 0;
@@ -375,13 +406,31 @@ u32 PCVIGetMouseButtons() {
 }
 
 #ifdef __EMSCRIPTEN__
-// The twist of a two-finger touch, read by the page (web/twist.js), which calls this: the single touch that SDL turns
-// into the mouse is all it sees of the screen. The game thread reads it through the shared memory.
-static volatile float sPageTwist;
 extern "C" EMSCRIPTEN_KEEPALIVE void pc_set_twist(float degrees) {
     sPageTwist = degrees;
 }
+extern "C" EMSCRIPTEN_KEEPALIVE void pc_set_key(int scancode, int down) {
+    if (scancode >= 0 && scancode < 512) {
+        sPageKeys[scancode] = down != 0;
+    }
+}
+extern "C" EMSCRIPTEN_KEEPALIVE void pc_set_touch(int on, float x, float y, int a) {
+    sTouchX = x;
+    sTouchY = y;
+    sTouchA = a;
+    sTouchOn = on;
+}
+// 1 while the globe is up: a finger drags it (A held); elsewhere a finger points and a tap clicks.
+extern "C" EMSCRIPTEN_KEEPALIVE int pc_globe_screen(void) {
+    return PCVIGetFrameCount() - sGlobeFrame <= 3;
+}
 #endif
+
+void PCVIMarkGlobe() {
+#ifdef __EMSCRIPTEN__
+    sGlobeFrame = PCVIGetFrameCount();
+#endif
+}
 
 f32 PCVIGetTwist() {
 #ifdef __EMSCRIPTEN__
@@ -393,6 +442,11 @@ f32 PCVIGetTwist() {
 }
 
 bool PCVIGetKey(int scancode) {
+#ifdef __EMSCRIPTEN__
+    if (scancode >= 0 && scancode < 512 && sPageKeys[scancode] != 0) {
+        return true;
+    }
+#endif
     if (s.window == nullptr || SDL_GetKeyboardFocus() != s.window) {
         return false;
     }
