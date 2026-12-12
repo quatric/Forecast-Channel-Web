@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Makes the site icons from source pictures (Pillow). Run it once; the results are committed.
 
-  make_icons.py --forecast-art SOUNDTRACK.png --forecast-cover HAFE.png --news-cover HAGE.png --sun SUN.png --news-icon NEWS.png --out source/web/site
+  make_icons.py --forecast-art SOUNDTRACK.png --news-cover HAGE.png --sun SUN.png --news-icon NEWS.png --out source/web/site
 
 forecast: apple-touch-icon / PWA icons / social picture from the channel's own artwork; the favicon is
           the sun sprite on a transparent background.
@@ -22,13 +22,9 @@ def small_icon(path):
     return out
 
 
-def social(cover_path, out_path):
-    """1200 x 630 picture for link previews: the whole cover, on a blurred copy of itself."""
-    cover = Image.open(cover_path).convert("RGB")
-    back = cover.resize((1200, 630), Image.LANCZOS).filter(ImageFilter.GaussianBlur(40))
-    front = cover.resize((round(cover.width * 630 / cover.height), 630), Image.LANCZOS)
-    back.paste(front, ((1200 - front.width) // 2, 0))
-    back.save(out_path)
+def social(art, out_path, box):
+    """1200 x 630 picture for link previews: just the logo area (box, 1.9:1) of the artwork."""
+    Image.open(art).convert("RGB").crop(box).resize((1200, 630), Image.LANCZOS).save(out_path)
 
 
 def favicons(icon, folder):
@@ -41,7 +37,6 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--forecast-art", required=True)
     ap.add_argument("--news-cover", required=True)
-    ap.add_argument("--forecast-cover", required=True, help="the full cover (GameTDB coverfull) for the link preview")
     ap.add_argument("--sun", required=True, help="the sun sprite (transparent PNG): the Forecast favicon")
     ap.add_argument("--news-icon", required=True, help="the small News icon sprite (transparent PNG): the News favicon")
     ap.add_argument("--out", required=True)
@@ -52,7 +47,7 @@ def main():
     art = Image.open(a.forecast_art).convert("RGB")
     for size, name in [(180, "apple-touch-icon.png"), (192, "icon-192.png"), (512, "icon-512.png")]:
         art.resize((size, size), Image.LANCZOS).save(os.path.join(f, name))
-    social(a.forecast_cover, os.path.join(f, "og-image.png"))
+    social(a.forecast_art, os.path.join(f, "og-image.png"), (0, 215, 900, 687))
     favicons(small_icon(a.sun), f)
 
     cover = Image.open(a.news_cover).convert("RGB")
@@ -61,7 +56,7 @@ def main():
     for size, name in [(180, "apple-touch-icon.png"), (192, "icon-192.png"), (512, "icon-512.png")]:
         sq.resize((size, size), Image.LANCZOS).save(os.path.join(n, name))
     favicons(small_icon(a.news_icon), n)
-    social(a.news_cover, os.path.join(n, "og-image.png"))
+    social(a.news_cover, os.path.join(n, "og-image.png"), (544, 200, 1024, 452))   # the front panel, from a GameTDB coverfull picture
 
 
 if __name__ == "__main__":
