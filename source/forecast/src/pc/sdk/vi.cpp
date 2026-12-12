@@ -374,6 +374,24 @@ u32 PCVIGetMouseButtons() {
     return buttons;
 }
 
+#ifdef __EMSCRIPTEN__
+// The twist of a two-finger touch, read by the page (web/twist.js), which calls this: the single touch that SDL turns
+// into the mouse is all it sees of the screen. The game thread reads it through the shared memory.
+static volatile float sPageTwist;
+extern "C" EMSCRIPTEN_KEEPALIVE void pc_set_twist(float degrees) {
+    sPageTwist = degrees;
+}
+#endif
+
+f32 PCVIGetTwist() {
+#ifdef __EMSCRIPTEN__
+    if (sPageTwist != 0.0f) {
+        return sPageTwist;
+    }
+#endif
+    return (PCVIGetKey(SDL_SCANCODE_E) ? 45.0f : 0.0f) - (PCVIGetKey(SDL_SCANCODE_Q) ? 45.0f : 0.0f);
+}
+
 bool PCVIGetKey(int scancode) {
     if (s.window == nullptr || SDL_GetKeyboardFocus() != s.window) {
         return false;

@@ -556,12 +556,14 @@ void PCInputPoll(s32 chan, PCPadState* state) {
     state->pointerValid = false;
     state->pointerX = 0.0f;
     state->pointerY = 0.0f;
+    state->roll = 0.0f;
     if (chan != WPAD_CHAN0) {
         return;
     }
     u32 frame = Frame();
     state->connected = true;
     state->pointerValid = PCVIGetPointer(&state->pointerX, &state->pointerY);
+    state->roll = PCVIGetTwist();
 
     Host host = ReadHost(frame);
     state->buttons = BaseButtons(host, KeysTakenFromBase(host));

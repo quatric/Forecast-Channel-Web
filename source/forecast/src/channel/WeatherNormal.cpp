@@ -160,7 +160,12 @@ WeatherNormal::WeatherNormal(void* arc)
 
     mLayout = new ButtonGroup(arc, "forecast.brlyt", gButtonColors, false);
     mBaseLayout = new ButtonGroup(arc, "base.brlyt", gButtonColors, false);
+    mBaseLayout->FillScreen();
+    // The belt layout's top bar (y 130) and its logo and date (y -145) are edge furniture too: on a tall screen
+    // they go to the top and bottom edges, with the weather page between them.
+    gPortraitBand = 100.0f;
     mBeltLayout = new ButtonGroup(arc, "base_belt.brlyt", gButtonColors, false);
+    gPortraitBand = 190.0f;
     if (gLanguage == 0) {
         mTimeLayout = new ButtonGroup(arc, "day_6h_nJP.brlyt", gButtonColors, false);
     } else {
@@ -2337,7 +2342,7 @@ BOOL WeatherNormal::IsBackPressed() {
     f32 left = 0.0f;
     f32 top = 63.0f;
     f32 width = GetScreenWidth();
-    f32 bottom = 393.0f;
+    f32 bottom = 393.0f + (f32)(gScreenHeight - SCREEN_HEIGHT); // the bottom bar is at the bottom of a tall screen
 
     for (s32 i = 0; i < WPAD_MAX_CONTROLLERS; i++) {
         if (IsPointerValid(i)) {

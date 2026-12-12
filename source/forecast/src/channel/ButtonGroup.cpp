@@ -1,5 +1,6 @@
 // A layout whose top-level panes are all buttons, with slide and fade animations
 #include <channel/LayoutButton.h>
+#include <cstring>
 #include <channel/TextTagProcessor.h>
 #include <channel/System.h>
 
@@ -35,6 +36,19 @@ static void StretchBackground(nw4r::lyt::Pane* pane) {
     }
 }
 
+// The weather pages (today, week, life) are authored for 456 lines. On a tall screen their panes keep their size
+// and drawing but are moved apart vertically, so the page fills the space between the belts instead of sitting
+// in a small block in the middle.
+static void SpreadPage(nw4r::lyt::Pane* root) {
+    f32 spread = 0.75f * (f32)gScreenHeight / (f32)SCREEN_HEIGHT;
+    nw4r::lyt::PaneList& list = root->GetChildList();
+    for (nw4r::lyt::PaneList::Iterator it = list.GetBeginIter(); it != list.GetEndIter(); ++it) {
+        nw4r::math::VEC3 t = it->GetTranslate();
+        t.y *= spread;
+        it->SetTranslate(t);
+    }
+}
+
 void ButtonGroup::FillScreen() {
     if (gScreenHeight != SCREEN_HEIGHT) {
         StretchBackground(mLayout->GetRootPane());
@@ -46,9 +60,19 @@ ButtonGroup::ButtonGroup(void* arc, const char* layoutName, ButtonColors* colors
     mResAccessor = new nw4r::lyt::ArcResourceAccessor;
     mResAccessor->Attach(arc, "arc");
 
+    f32 savedBand = -1.0f;
     mLayout = new nw4r::lyt::Layout;
     void* layoutBin = mResAccessor->GetResource(0, layoutName, NULL);
     mLayout->Build(layoutBin, mResAccessor);
+
+    if (gScreenHeight > SCREEN_HEIGHT &&
+        (strncmp(layoutName, "day_nWW", 7) == 0 || strncmp(layoutName, "day_nJP", 7) == 0 ||
+         strncmp(layoutName, "week_n", 6) == 0 || strncmp(layoutName, "life_nWW", 8) == 0 ||
+         strncmp(layoutName, "life_nJP", 8) == 0)) {
+        SpreadPage(mLayout->GetRootPane());
+        savedBand = gPortraitBand;   // already spread: the buttons must not be moved to the edges as well
+        gPortraitBand = 1.0e9f;
+    }
 
     mDrawInfo = new nw4r::lyt::DrawInfo;
     mDrawInfo->SetInfluencedAlpha(influencedAlpha);
@@ -73,6 +97,10 @@ ButtonGroup::ButtonGroup(void* arc, const char* layoutName, ButtonColors* colors
         }
 
         mButtons[mNumButtons++] = new LayoutButton(&*it, mDrawInfo, colors, mTagProcessor);
+    }
+
+    if (savedBand >= 0.0f) {
+        gPortraitBand = savedBand;
     }
 
     ResetButtons();

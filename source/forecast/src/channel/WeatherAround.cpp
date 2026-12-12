@@ -180,7 +180,10 @@ WeatherAround::WeatherAround(void* arc)
     mRotBButton = mLayout->FindButton("rot_b");
     mResetButton = mLayout->FindButton("reset");
 
+    // The belt layout's top bar (y 144) and its legend (y -101 to -150) are edge furniture on a tall screen.
+    gPortraitBand = 100.0f;
     mBeltLayout = new ButtonGroup(arc, "around_belt.brlyt", gButtonColors, false);
+    gPortraitBand = 190.0f;
     mBelt = mBeltLayout->FindButton("belt");
     mBelt->ShowLanguagePane("beltB");
     mKion = mBeltLayout->FindButton("kion");
@@ -340,7 +343,7 @@ void WeatherAround::UpdateButtonFade() {
     f32 left = -16.0f;
     f32 right = 16.0f + GetScreenWidth();
     f32 top = 63.0f;
-    f32 bottom = 393.0f;
+    f32 bottom = 393.0f + (f32)(gScreenHeight - SCREEN_HEIGHT); // the bottom bar is at the bottom of a tall screen
     minDist = 900.0f;
     s32 i;
     BOOL moved = FALSE;
@@ -553,7 +556,7 @@ void WeatherAround::CalcActive() {
     f32 y;
     f32 x;
     f32 top = 63.0f;
-    f32 bottom = 393.0f;
+    f32 bottom = 393.0f + (f32)(gScreenHeight - SCREEN_HEIGHT); // the bottom bar is at the bottom of a tall screen
     for (s32 i = 0; i < 4; i++) {
         y = gCursorY[i];
         x = gCursorX[i];
@@ -913,7 +916,7 @@ static inline void AddBackBucket(CityLabel** buckets, CityLabel* l) {
 
 void WeatherAround::UpdateLabels() {
     f32 top = 63.0f;
-    f32 bottom = 393.0f;
+    f32 bottom = 393.0f + (f32)(gScreenHeight - SCREEN_HEIGHT); // the bottom bar is at the bottom of a tall screen
 
     ClearLists();
 
@@ -1162,7 +1165,7 @@ BOOL WeatherAround::StateGlobe() {
 
 void WeatherAround::UpdateDrag() {
     f32 top = 63.0f;
-    f32 bottom = 393.0f;
+    f32 bottom = 393.0f + (f32)(gScreenHeight - SCREEN_HEIGHT); // the bottom bar is at the bottom of a tall screen
     f32 startRot = gSimpleGlobe->mView != NULL ? gSimpleGlobe->mView->getOrientation()->z : 0.0f;
     BOOL dragging = FALSE;
 

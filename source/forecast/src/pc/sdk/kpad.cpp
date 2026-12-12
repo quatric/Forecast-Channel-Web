@@ -232,9 +232,9 @@ s32 KPADRead(s32 chan, KPADStatus samplingBufs[], u32 length) {
     status->acc_vertical.x = 1.0f;
     status->acc_vertical.y = 0.0f;
 
-    // Not rolled, at the reference distance.
-    status->horizon.x = 1.0f;
-    status->horizon.y = 0.0f;
+    // Rolled as far as the host's twist says (a two-finger turn), at the reference distance.
+    status->horizon.x = cosf(pad.roll * 0.017453293f);
+    status->horizon.y = sinf(pad.roll * 0.017453293f);
     status->dist = 1.0f;
 
     if (channel->dpdEnabled && pad.pointerValid) {

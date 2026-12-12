@@ -40,6 +40,11 @@ u32 PCVIGetMouseButtons();
 // keyboard focus. False without a window.
 bool PCVIGetKey(int scancode);
 
+// How far the Wii Remote is twisted about its axis, in degrees (clockwise is positive; the globe turns by it while
+// A is held). In the browser the page sets it from a two-finger turn (web/twist.js); Q and E stand in for it on a
+// keyboard (-45 and +45). 0 when nothing is twisting.
+f32 PCVIGetTwist();
+
 // Switches the window between fullscreen (the desktop's mode) and windowed.
 // Does nothing without a visible window. The second function counts the
 // calls, for the self-test.

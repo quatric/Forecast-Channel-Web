@@ -40,6 +40,7 @@ struct PCPadState {
     bool pointerValid; // the remote points at the screen
     f32 pointerX;      // -1 = left edge of the picture, 1 = right edge
     f32 pointerY;      // -1 = top edge, 1 = bottom edge
+    f32 roll;          // the remote's twist about its axis, in degrees (see PCVIGetTwist); 0 = level
 };
 
 // Scripted input for automated runs (`newschannel --boot --input SCRIPT`),

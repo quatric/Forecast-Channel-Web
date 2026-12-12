@@ -237,6 +237,7 @@ function(news_executable name)
         target_link_options(${name} PRIVATE
             "SHELL:--shell-file \"${CMAKE_BINARY_DIR}/shell-${name}.html\""
             "SHELL:--pre-js \"${PC_WEB_DIR}/region.js\""
+            "SHELL:--pre-js \"${PC_WEB_DIR}/twist.js\""
             "SHELL:--pre-js \"${PC_WEB_DIR}/args-${name}.js\""
             -sPROXY_TO_PTHREAD=1 -sPTHREAD_POOL_SIZE=8 -sOFFSCREEN_FRAMEBUFFER=1
             -sINITIAL_MEMORY=268435456 -sALLOW_MEMORY_GROWTH=1 -sMAXIMUM_MEMORY=1073741824

@@ -522,7 +522,7 @@ void WeatherScene::DrawNormal() {
         id = (sTitleFlags & 2) ? 0x19 : 0x18;
     }
 
-    nw4r::math::VEC3 pos(sTitlePos.x, sTitlePos.y + gTitleOffsetY, sTitlePos.z);
+    nw4r::math::VEC3 pos(sTitlePos.x, sTitlePos.y + gTitleOffsetY + (f32)(gScreenHeight - SCREEN_HEIGHT), sTitlePos.z);
 
     SetDefaultGXState();
     SetOrthoProjection();

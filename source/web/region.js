@@ -2,8 +2,12 @@
 // The channels' own settings are the console's: a country number (the Wii Settings list, with the extra
 // ones the WiiLink servers answer for), a language, and a product area that picks the region's behaviour.
 // This picks them from the browser, once, and keeps them with the (tiny) save file in localStorage.
-//   ?country=DE or ?country=78   the country (ISO code, or the Wii's number); also kept for next time
-//   ?lang=de                     the language; also kept
+//   ?region=DE or ?region=78     the country (two-letter ISO code, or the Wii's number); also kept for next time.
+//                                ?country= means the same
+//   ?lang=de or ?lang=3          the language (two-letter code, or the Wii's number: 0 ja, 1 en, 2 de, 3 fr,
+//                                4 es, 5 it, 6 nl); also kept
+// Only those exact shapes are read; anything else is ignored, and what reaches the program is always a number
+// from the tables here, never the text of the address.
 //   ?reset                       forget the country, the language and the save file, and start over
 if (typeof window !== "undefined") (function () {
   // ISO 3166 -> the Wii's country number. Only countries the WiiLink forecast server answers for
@@ -62,14 +66,20 @@ if (typeof window !== "undefined") (function () {
   }
   function parseCountry(text) {
     if (!text) { return 0; }
-    if (/^\d+$/.test(text)) { var n = +text; return n >= 1 && n <= 254 ? n : 0; }
-    return NUMBER[text.toUpperCase()] || 0;
+    if (/^\d{1,3}$/.test(text)) { var n = +text; return n >= 1 && n <= 254 ? n : 0; }
+    return /^[A-Za-z]{2}$/.test(text) && NUMBER.hasOwnProperty(text.toUpperCase()) ? NUMBER[text.toUpperCase()] : 0;
+  }
+  function parseLang(text) { // the language's index in LANGS, or -1
+    if (!text) { return -1; }
+    if (/^[0-6]$/.test(text)) { return +text; }
+    return /^[A-Za-z]{2}$/.test(text) ? LANGS.indexOf(text.toLowerCase()) : -1;
   }
   function get(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
   function set(key, value) { try { localStorage.setItem(key, value); } catch (e) { /* storage full or blocked */ } }
   function param(name) {
     var m = new RegExp("[?&]" + name + "(?:=([^&]*))?(?:&|$)").exec(location.search);
-    return m ? decodeURIComponent(m[1] || "") : null;
+    if (!m) { return null; }
+    try { return decodeURIComponent(m[1] || ""); } catch (e) { return ""; } // a broken %-escape reads as empty
   }
 
   // The country, language and area for this visit (kept from the first one, so the save file's country matches).
@@ -82,10 +92,10 @@ if (typeof window !== "undefined") (function () {
     }
     var kept = null;
     try { kept = JSON.parse(get("channel.region")); } catch (e) { /* none */ }
+    if (!kept || !(kept.country >= 1 && kept.country <= 254) || !(kept.lang >= 0 && kept.lang <= 6)) { kept = null; }
     var found = fromBrowser();
-    var country = parseCountry(param("country")) || (kept && kept.country) || found.country;
-    var lang = param("lang");
-    lang = lang === null ? -1 : LANGS.indexOf(lang.toLowerCase());
+    var country = parseCountry(param("region")) || parseCountry(param("country")) || (kept && kept.country) || found.country;
+    var lang = parseLang(param("lang"));
     if (lang < 0 || languages(country).indexOf(lang) < 0) {
       lang = kept && kept.country === country && languages(country).indexOf(kept.lang) >= 0 ? kept.lang
            : pickLanguage(country, found.tags);

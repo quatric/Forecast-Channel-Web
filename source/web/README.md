@@ -91,8 +91,11 @@ channel falls back to the old offline files.
   regions the channels behave differently in: units, text, the city list, and the languages offered.
 - **Language**: the browser's, if the region offers it (Japan: Japanese or English; the Americas: English, French,
   Spanish; Europe: English, German, French, Spanish, Italian, Dutch; Russia: English), else English.
-- `?country=DE` (an ISO code or the Wii number), `?lang=de` and `?reset` (forget all of it, and the save file) work
-  on both pages; the country and language are kept for the next visit, so the save file's country always matches.
+- `?region=DE` (or `?country=DE`; a two-letter ISO code or the Wii's country number), `?lang=de` (a two-letter code or
+  the Wii's language number: 0 ja, 1 en, 2 de, 3 fr, 4 es, 5 it, 6 nl) and `?reset` (forget all of it, and the save file)
+  work on both pages; the country and language are kept for the next visit, so the save file's country always matches.
+  Only those exact shapes are read (`region.js`: two letters, or up to three digits in range); anything else is
+  ignored, and the program only ever gets numbers from the page's own tables, never the address's text.
 - The **save file** (`noerase/savedata.dat`, 32 bytes) lives in `/nand` and is copied to `localStorage` every 2 seconds
   and when the page is hidden, and restored at start. The Forecast Channel's city and units, and the News Channel's
   language, stay.
@@ -112,11 +115,25 @@ The Forecast Channel page, in a window taller than wide (a phone held upright), 
 - panes that hug the top or bottom edge (the button bars) move out to the edges of the screen, and so do their
   hit areas (`PortraitEdgeShift` in `System.h`);
 - the pointer maps to the whole window, and the screen is always the narrow (4:3) one.
+- the hub: the blue base fills the screen; the top belt (CURRENT, the city) and the bottom strip (the logo, the
+  date) move to the edges with the button bars (`gPortraitBand`: panes past it from the centre count as edge furniture),
+  and the weather pages keep their size but their panes spread apart vertically (`SpreadPage`, `ButtonGroup.cpp`);
+- the globe: its grab area, label area and legend follow the screen's height (`WeatherAround.cpp`).
 
 The settings, city-picker and question screens fill the screen with their own background (`ButtonGroup::FillScreen`)
 and their list moves down with the centred layout (`PortraitShift` in `WeatherAddress.cpp`).
 
 Known gap: the News Channel has no portrait mode yet.
+
+## Twisting the globe
+
+On the console you turn the globe by holding A on it and twisting the Wii Remote. Both channels read the remote's
+twist from `status.horizon` and turn the globe past 30 degrees of it. Here:
+
+- on a touch screen, hold one finger on the globe (that is A) and turn a second finger around it (`twist.js`; clockwise
+  turns the globe clockwise). The page sees both fingers, the game only the one that becomes the mouse, so the page
+  tells it the angle through `pc_set_twist` (`src/pc/sdk/vi.cpp`);
+- on a keyboard, hold A (Enter, Space, Z or the mouse) on the globe and hold E (clockwise) or Q (counterclockwise).
 
 It is automatic: `forecastTall()` in `args-forecastchannel.js` (window height over 1.15 times its width) picks the shape
 when the page starts, and `shell.html` reloads the page when turning the phone or resizing the window crosses it

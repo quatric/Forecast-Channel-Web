@@ -180,10 +180,11 @@ static inline f32 StretchLayoutEdgeY(f32 y) {
 
 // Portrait screen: a pane hugging the top or bottom edge of the 456-line layout (a button bar) moves out to
 // the matching edge of the tall screen; everything else stays centred.
+extern f32 gPortraitBand;   // how far from the centre a pane must be to count as hugging an edge
 static inline f32 PortraitEdgeShift(f32 y) {
     if (gScreenHeight == SCREEN_HEIGHT) { return 0.0f; }
     f32 d = 0.5f * (f32)(gScreenHeight - SCREEN_HEIGHT);
-    return y >= 190.0f ? d : (y <= -190.0f ? -d : 0.0f);
+    return y >= gPortraitBand ? d : (y <= -gPortraitBand ? -d : 0.0f);
 }
 
 static inline f32 GetScreenCenterY(void) {
