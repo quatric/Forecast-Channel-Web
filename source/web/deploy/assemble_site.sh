@@ -10,3 +10,8 @@ for f in robots.txt sitemap.xml llms.txt manifest.webmanifest apple-touch-icon.p
          og-image.png favicon-32.png favicon.ico; do
     cp "$here/site/$site/$f" "$out/"
 done
+# Cloudflare gives .js files a four-hour browser cache whatever the server says, and the script and the wasm are built
+# together: a phone with yesterday's script and today's wasm does not start. A hash in the script's address fixes that.
+hash="$(shasum "$out/${site}channel.js" | cut -c1-10)"
+perl -pi -e "s/src=${site}channel\.js>/src=${site}channel.js?v=$hash>/" "$out/${site}channel.html"
+grep -q "${site}channel.js?v=$hash" "$out/${site}channel.html"
