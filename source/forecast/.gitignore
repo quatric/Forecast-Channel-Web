@@ -1,0 +1,48 @@
+# IDE folders
+.idea/
+.vs/
+
+# Caches
+__pycache__
+.mypy_cache
+.cache/
+
+# Original files
+orig/*/*
+!orig/*/.gitkeep
+*.dol
+*.rel
+*.elf
+*.o
+*.map
+*.MAP
+
+# Build files
+build/
+build-win32/
+.ninja_*
+build.ninja
+
+# Local test artefacts (not part of the repository)
+/shots*/
+/nand*/
+/news-local/
+
+# decompctx output
+ctx.*
+*.ctx
+
+# Generated configs
+objdiff.json
+compile_commands.json
+
+# Miscellaneous
+/*.txt
+*.exe
+
+# Original WAD
+wad/
+.venv/
+
+# Claude Code local state
+.claude/

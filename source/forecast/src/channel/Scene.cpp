@@ -1,0 +1,347 @@
+#include <channel/System.h>
+#include <channel/Scene.h>
+#include <channel/LayoutObj.h>
+
+
+#include <nw4r/ef.h>
+#include <nw4r/ut.h>
+#include <nw4r/lyt/lyt_layout.h>
+
+#include <revolution/GX.h>
+#include <revolution/SC.h>
+#include <revolution/VI.h>
+#include <revolution/OS.h>
+
+#ifdef TARGET_PC
+#include <pc/endian.h>
+#endif
+
+// Error screen layout archive (embedded U8 archive)
+extern "C" u8 gErrorLayoutArc[];
+// Cursor textures
+extern "C" TPLPalette* gCommonTpl;
+
+// Cursor type -> effect style (normal, hold, open); type 5 draws a plain texture instead
+static const s32 sCursorStyle[] = {0, 0, 1, 2, 2, -1};
+// Starting spin counter per controller
+static const s32 sSpinStart[WPAD_MAX_CONTROLLERS] = {0, 4, 2, 6};
+
+static inline BOOL IsPointerActive(s32 chan) {
+    BOOL active = FALSE;
+    if (gPointerValid[chan][0] && gKPADLatest[chan] >= 0) {
+        active = TRUE;
+    }
+    return active;
+}
+
+static inline f32 Atan2Rad(f32 y, f32 x) {
+    return 0.024543693f * nw4r::math::Atan2FIdx(y, x);
+}
+
+static inline nw4r::ef::Effect* CreateEffect(const char* name) {
+    return nw4r::ef::EffectSystem::GetInstance()->CreateEffect(name, 0, 0);
+}
+
+static inline void SetEffectTranslate(nw4r::ef::Effect* effect, const nw4r::math::VEC3& pos) {
+    nw4r::ef::Emitter* emitter = effect->GetRootEmitter();
+    emitter->mParameter.mTranslate.x = pos.x;
+    emitter->mParameter.mTranslate.y = pos.y;
+    emitter->mParameter.mTranslate.z = pos.z;
+    emitter->SetMtxDirty();
+}
+
+Cursor::Cursor() {
+    nw4r::ef::Resource* resource;
+    u32 texSize;
+
+    mEffectReady = FALSE;
+    mEffectHeap = MEM2Alloc(0x20000, 32);
+    mEffectMemory = new nw4r::ef::MemoryManager(mEffectHeap, 0x20000, 32, 64, 64, 64);
+    nw4r::ef::EffectSystem::GetInstance()->SetMemoryManager(mEffectMemory, 1);
+
+    mEffectData = NULL;
+    mEffectTexData = NULL;
+    resource = nw4r::ef::Resource::GetInstance();
+    mEffectData = LoadCompressedContentFile(gUnk80330B64, "nw4r_defcursor_all01.breff.LZ", 32, NULL, gMEM2Heap);
+    mEffectTexData = LoadCompressedContentFile(gUnk80330B64, "nw4r_defcursor_all01.breft.LZ", 32, &texSize, gMEM2Heap);
+
+#ifdef TARGET_PC
+    // The PC port cannot read the effect resources until a byte-order
+    // converter for REFF/REFT is registered (src/pc/endian). Until then the
+    // cursor is drawn without particles; the guard opens by itself when the
+    // converter exists.
+    const bool effectUsable = PCEndianIsHostOrder(mEffectData, 4) && PCEndianIsHostOrder(mEffectTexData, 4);
+#else
+    const bool effectUsable = true;
+#endif
+    if (mEffectData != NULL && mEffectTexData != NULL) {
+        // The weather scene starts when the cursor is ready, as on the Wii.
+        // Without a byte-order converter for REFF/REFT the resources cannot
+        // be registered, but the cursor code copes with effects that are not
+        // found: no particle cursor is drawn (the same as a pointer that is
+        // not on screen).
+        mEffectReady = TRUE;
+        if (effectUsable) {
+            resource->Add((u8*)mEffectData);
+            resource->AddTexture((u8*)mEffectTexData);
+            DCFlushRange(mEffectTexData, texSize);
+            resource->RelocateCommand();
+        }
+    }
+
+    for (int i = 0; i < WPAD_MAX_CONTROLLERS; i++) {
+        mType[i] = 0;
+        mCursorEffect[i] = NULL;
+        mSpinEffect[i] = NULL;
+        mShadowEffect[i] = NULL;
+        mSpinCounter[i] = 0;
+    }
+}
+
+void Cursor::Reset() {
+    for (int i = 0; i < WPAD_MAX_CONTROLLERS; i++) {
+        mType[i] = 0;
+    }
+}
+
+static const char* sShadowEffects[] = {
+    "def_cursor_normal_sd",
+    "def_cursor_hold_sd",
+    "def_cursor_open_sd",
+};
+static const char* sCursorEffects[][WPAD_MAX_CONTROLLERS] = {
+    {"def_cursor_normal_1p", "def_cursor_normal_2p", "def_cursor_normal_3p", "def_cursor_normal_4p"},
+    {"def_cursor_hold_1p", "def_cursor_hold_2p", "def_cursor_hold_3p", "def_cursor_hold_4p"},
+    {"def_cursor_open_1p", "def_cursor_open_2p", "def_cursor_open_3p", "def_cursor_open_4p"},
+};
+
+void Cursor::Calc() {
+    nw4r::math::MTX34 mtx;
+    nw4r::math::VEC3 zero;
+    f32 rotation[WPAD_MAX_CONTROLLERS];
+    nw4r::math::VEC3 shadowPos;
+    nw4r::math::VEC3 spinPos;
+    nw4r::math::VEC3 cursorPos;
+    nw4r::ef::EffectSystem* system = nw4r::ef::EffectSystem::GetInstance();
+
+    for (int i = 0; i < WPAD_MAX_CONTROLLERS; i++) {
+        if (mCursorEffect[i] != NULL) {
+            mCursorEffect[i]->RetireEmitterAll();
+            mCursorEffect[i] = NULL;
+        }
+        if (mSpinEffect[i] != NULL) {
+            mSpinEffect[i]->RetireEmitterAll();
+            mSpinEffect[i] = NULL;
+        }
+        if (mShadowEffect[i] != NULL) {
+            mShadowEffect[i]->RetireEmitterAll();
+            mShadowEffect[i] = NULL;
+        }
+    }
+
+    for (int chan = WPAD_MAX_CONTROLLERS - 1; chan >= 0; chan--) {
+        if (mType[chan] != 0 && sCursorStyle[mType[chan]] >= 0 && IsPointerActive(chan)) {
+            f32 offsetX;
+            f32 offsetY;
+
+            rotation[chan] = Atan2Rad(gHorizon[chan].y, gHorizon[chan].x);
+
+            if (mType[chan] == 4) {
+                offsetY = ++mSpinCounter[chan] & 7;
+                rotation[chan] += 0.7853982f;
+                offsetX = offsetY * nw4r::math::CosFIdx(40.743664f * rotation[chan]);
+            } else {
+                offsetX = 0.0f;
+                offsetY = offsetX;
+                mSpinCounter[chan] = sSpinStart[chan];
+            }
+
+            mShadowEffect[chan] = CreateEffect(sShadowEffects[sCursorStyle[mType[chan]]]);
+            if (mShadowEffect[chan] != NULL) {
+                f32 pointerY = gPointerY[chan][0];
+                f32 pointerX = gPointerX[chan][0];
+                shadowPos.y = (((f32)GetScreenHeight() - pointerY) - 3.0f) - offsetY;
+                shadowPos.x = offsetX + (3.0f + pointerX);
+                shadowPos.z = 0.0f;
+                SetEffectTranslate(mShadowEffect[chan], shadowPos);
+            }
+
+            if (mType[chan] == 4) {
+                mSpinEffect[chan] = CreateEffect(sCursorEffects[2][chan]);
+                if (mSpinEffect[chan] != NULL) {
+                    spinPos.x = gPointerX[chan][0] - offsetX;
+                    spinPos.y = offsetY + ((f32)GetScreenHeight() - gPointerY[chan][0]);
+                    spinPos.z = 0.0f;
+                    SetEffectTranslate(mSpinEffect[chan], spinPos);
+                }
+            }
+
+            mCursorEffect[chan] = CreateEffect(sCursorEffects[sCursorStyle[mType[chan]]][chan]);
+            if (mCursorEffect[chan] != NULL) {
+                cursorPos.x = offsetX + gPointerX[chan][0];
+                cursorPos.y = ((f32)GetScreenHeight() - gPointerY[chan][0]) - offsetY;
+                cursorPos.z = 0.0f;
+                SetEffectTranslate(mCursorEffect[chan], cursorPos);
+            }
+        }
+        mType[chan] = 0;
+    }
+
+    zero.x = 0.0f;
+    zero.y = 0.0f;
+    zero.z = 0.0f;
+    PSMTXIdentity(mtx);
+    system->SetProcessCamera(-100.0f, 100.0f, zero, mtx);
+    system->Calc(0, false);
+
+    for (int i = 0; i < WPAD_MAX_CONTROLLERS; i++) {
+        if (mCursorEffect[i] != NULL) {
+            UpdateParticles(mCursorEffect[i], rotation[i], 1.0f);
+        }
+        if (mSpinEffect[i] != NULL) {
+            UpdateParticles(mSpinEffect[i], rotation[i], 0.85f);
+        }
+        if (mShadowEffect[i] != NULL) {
+            UpdateParticles(mShadowEffect[i], rotation[i], 1.0f);
+        }
+    }
+}
+
+void Cursor::Draw() {
+    nw4r::ef::DrawInfo info;
+    nw4r::math::MTX34 view;
+    Mtx44 proj;
+    f32 width = GetScreenWidth();
+
+    // Effects are drawn with Y pointing up
+    C_MTXOrtho(proj, (f32)GetScreenHeight(), 0.0f, 0.0f, width, -100.0f, 100.0f);
+    GXSetProjection(proj, GX_ORTHOGRAPHIC);
+    SetDefaultGXState();
+
+    PSMTXIdentity(view);
+    info.SetViewMtx(view);
+    nw4r::ef::EffectSystem::GetInstance()->Draw(info, 0);
+}
+
+void Cursor::Set(s32 chan, s32 type) {
+    if (chan < 0) {
+        for (s32 i = 0; i < WPAD_MAX_CONTROLLERS; i++) {
+            Set(i, type);
+        }
+        return;
+    }
+
+    BOOL active = FALSE;
+    if (gPointerValid[chan][0] && gKPADLatest[chan] >= 0) {
+        active = TRUE;
+    }
+    if (!active) {
+        return;
+    }
+
+    mType[chan] = type;
+    if (type != 5) {
+        return;
+    }
+
+    Vec scale;
+    Vec offset;
+    Vec shadowPos;
+    Vec pos;
+    Mtx mtx;
+
+    scale.x = 1.0f;
+    scale.y = 1.0f;
+    scale.z = 1.0f;
+    Vec2 rotation = gHorizon[chan];
+    offset.x = -32.0f;
+    offset.y = -32.0f;
+    offset.z = 0.0f;
+
+    SetDefaultGXState();
+    SetOrthoProjection();
+    GXSetCurrentMtx(GX_PNMTX1);
+
+    SetVec(&shadowPos, GetPointerX(chan) + 3.0f, GetPointerY(chan) + 3.0f, 0.0f);
+    MakeTransformMtx(&scale, &rotation, &shadowPos, mtx);
+    GXLoadPosMtxImm(mtx, GX_PNMTX1);
+    GXColor shadowColor = {0, 0, 0, 255};
+    GXSetTevColor(GX_TEVREG0, shadowColor);
+    DrawTextureAt(gCommonTpl, 2, 1.0f, 1.0f, &offset);
+
+    SetVec(&pos, GetPointerX(chan), GetPointerY(chan), 0.0f);
+    MakeTransformMtx(&scale, &rotation, &pos, mtx);
+    GXLoadPosMtxImm(mtx, GX_PNMTX1);
+    GXColor color = {255, 255, 255, 255};
+    GXSetTevColor(GX_TEVREG0, color);
+    DrawTextureAt(gCommonTpl, 1, 1.0f, 1.0f, &offset);
+}
+
+// Sets rotation on all live particles of an effect and scales their colors
+void Cursor::UpdateParticles(nw4r::ef::Effect* effect, f32 rotation, f32 brightness) {
+    for (u16 i = 0; i < effect->GetNumEmitter(); i++) {
+        nw4r::ef::Emitter* emitter = effect->GetEmitter(i);
+
+        for (u16 j = 0; j < emitter->GetNumParticleManager(); j++) {
+            nw4r::ef::ParticleManager* manager = emitter->GetParticleManager(j);
+            nw4r::ut::List* list = &manager->GetParticleList()->mActiveList;
+            nw4r::ef::Particle* particle = NULL;
+
+            while ((particle = static_cast<nw4r::ef::Particle*>(nw4r::ut::List_GetNext(list, particle))) != NULL) {
+                if (particle->GetLifeStatus() != nw4r::ef::ReferencedObject::NW4R_EF_LS_ACTIVE &&
+                    particle->GetLifeStatus() != nw4r::ef::ReferencedObject::NW4R_EF_LS_WAIT) {
+                    continue;
+                }
+
+                particle->mParameter.mRotate.z = rotation;
+
+                GXColor* color = particle->mParameter.mColor[0];
+                for (int k = 0; k < 2; k++) {
+                    color[0].r = color[0].r * brightness;
+                    color[0].g = color[0].g * brightness;
+                    color[0].b = color[0].b * brightness;
+                    color[1].r = color[1].r * brightness;
+                    color[1].g = color[1].g * brightness;
+                    color[1].b = color[1].b * brightness;
+                    color += 2;
+                }
+            }
+        }
+    }
+}
+
+FatalScene::FatalScene() {
+    nw4r::lyt::Layout::SetAllocator(&gMEM1Allocator);
+    mLayout = new LayoutObj(gErrorLayoutArc, "error_system.brlyt", 0);
+}
+
+FatalScene::~FatalScene() {
+    delete mLayout;
+}
+
+void FatalScene::Init() {
+    mLayout->Reset();
+    mExitTimer = 0;
+    VISetBlack(FALSE);
+    StartFade(FADE_TO_BLACK, 25, FADE_NONE, 0);
+
+    GXColor clear = {0, 0, 0, 255};
+    GXSetCopyClear(clear, 0xFFFFFF);
+}
+
+void FatalScene::Calc() {
+    mLayout->Calc();
+
+    if (mExitTimer > 0) {
+        if (--mExitTimer == 0) {
+            ReturnToMenu();
+        }
+    } else if (gTrigAll & WPAD_BUTTON_A) {
+        mExitTimer = 1;
+        StartFade(FADE_CAPTURE_BRIGHTNESS, 25, FADE_NONE, 0);
+    }
+}
+
+void FatalScene::Draw() {
+    mLayout->Draw();
+}

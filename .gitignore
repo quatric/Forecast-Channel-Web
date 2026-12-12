@@ -1,0 +1,5 @@
+build-web/
+build-web-tmp/
+__pycache__/
+*.wad
+orig/

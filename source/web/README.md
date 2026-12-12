@@ -1,0 +1,85 @@
+# Browser (WebAssembly) port
+
+> **Status:** tested in a desktop Chromium pane and its 375x812 phone emulation, not yet
+> on a real phone.
+> * **News Channel:** boots, draws, takes input, downloads the 24 hourly files live through the proxy and shows "Updated 00:xx ago".
+> * **Forecast Channel:** boots, draws, downloads its weather files live through the proxy and shows the forecast.
+> * Not checked: sound (needs a tap first), real touch, memory use on a phone.
+> * A tap shorter than one frame is lost: each on-screen button holds its key for at least 100 ms.
+
+The News Channel and the Forecast Channel run in a web page: the same decompiled
+game code as the Windows ports, compiled with Emscripten. WebGL 2 draws the
+picture, SDL3 takes the input and the sound, and the game's own main loop runs
+on a worker thread. It is built for phones and tablets as well as desktops.
+
+## Build
+
+Requirements: Emscripten (`emcmake`), CMake 3.24+, Ninja, and Python 3 with
+`libWiiPy` (`pip install libWiiPy`; set `PYTHON` to the interpreter that has it).
+
+```sh
+PYTHON=python3 source/web/build.sh \
+  --news "News Channel (PAL) (WiiLink).wad" \
+  --forecast "Forecast Channel (PAL) (WiiLink).wad" \
+  --out build-web
+```
+
+The script checks the WADs (title ID and the SHA-1 of every file it uses),
+preloads the channel data and the bundled offline news and forecast files, and
+writes `index.html`, `newschannel.*` and `forecastchannel.*` into `build-web/`.
+
+## Run
+
+The page needs cross-origin isolation (threads). Serve it with the bundled server
+and open it on the device:
+
+```sh
+python3 source/web/serve.py build-web 8080
+```
+
+Then open `http://<this computer's address>:8080/` on the phone (same Wi-Fi).
+
+**Keep `build-web/` private.** It contains Nintendo's channel files. Do not put
+it on a public website.
+
+## Phone and tablet
+
+* The canvas follows the screen (device pixel ratio capped at 2).
+* Touch is the pointer: a tap is the A button of the Wii Remote.
+* The on-screen pad (shown on touch screens) sends the keys the game uses: the
+  arrows, A (Enter), B (X), HOME (Escape), News: Slides (S), Globe (G), Yes (Y),
+  No (N); Forecast: + (=) and − (-).
+* The "Full" button goes full screen (and asks for landscape where allowed).
+* In portrait the page asks you to turn the phone sideways.
+
+## Limits
+
+* Live data: the page asks its own server for `/proxy/news/...` and `/proxy/forecast/...`, and
+  `serve.py` forwards those to WiiLink (`news.wiilink.ca`, `fore.wiilink24.com`), because the
+  mirrors send no `Access-Control-Allow-Origin` header and a browser cannot call them directly.
+  Host the page with `serve.py` (or add the same two forwards to your own server). On a plain
+  static host the proxy paths do not exist and the channels fall back to the bundled offline
+  files, which are a snapshot (the News Channel then shows "Updated 144:xx ago").
+* No MSAA on the web (WebGL 2 refuses the resolve blit the EFB copy needs).
+* WebGL 2 has no dual-source blending, texture LOD bias or logic ops. Those few
+  GX effects draw as plain blends (see `shortcut:` comments in `src/pc/gx/`).
+* Saved settings (the NAND) are not kept between visits yet; they are lost on
+  reload.
+
+## Site files (search engines, link previews, installing)
+
+`web/site/forecast/` and `web/site/news/` hold what each site needs when it has its own address
+(`forecast.quatricsoftware.com`, `news.quatricsoftware.com`): `head.html` (title, description, canonical,
+Open Graph, Twitter card, JSON-LD) and `body.html` (the text a crawler or screen reader reads) are put
+into the page by CMake; `robots.txt`, `sitemap.xml`, `llms.txt`, `manifest.webmanifest`, `_headers`
+(the COOP/COEP headers a static host must send) and the icons are copied to the site root next to
+`index.html` (the channel's page, renamed). `tools/make_icons.py` makes the icons from the cover art and
+the two small sprites (`--sun`, `--news-icon`).
+
+A site needs `/proxy/forecast/` (or `/proxy/news/`) on its own server, as `serve.py` does; without it the
+channel falls back to the old offline files.
+
+## Tall (portrait) screen: not finished
+
+`?tall` on the Forecast Channel page asks for a 608-wide, phone-high screen (`FORECASTCHANNEL_PORTRAIT_HEIGHT`).
+The picture is no longer stretched, but the hub's weather page does not show yet, so it is off by default.

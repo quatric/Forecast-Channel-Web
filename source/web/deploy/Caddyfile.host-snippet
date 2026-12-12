@@ -1,0 +1,11 @@
+# Added to the host's /etc/caddy/Caddyfile: the sites sit behind Cloudflare, so internal TLS, like the other
+# container sites. CONTAINER_IP is the container's address (incus list).
+forecast.quatricsoftware.com {
+	tls internal
+	reverse_proxy CONTAINER_IP:80
+}
+
+news.quatricsoftware.com {
+	tls internal
+	reverse_proxy CONTAINER_IP:80
+}

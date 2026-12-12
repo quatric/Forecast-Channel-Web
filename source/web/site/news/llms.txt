@@ -1,0 +1,28 @@
+# Wii News Channel (unofficial web port)
+
+> Read live headlines on the Wii News Channel in your web browser, with the slide show and the spinning news globe, using WiiLink's news servers. An unofficial fan port that works on phones.
+
+The News Channel was the Wii's news reader: headlines by section, a slide show of the top stories and a globe that shows where each story happened. This is the original channel's program running in a web page, so you can use it on a phone, tablet or computer without a Wii.
+
+## What it does
+- Headlines in sections, with the article text
+- The slide show of top stories and the news globe
+- Live data from WiiLink's news servers, updated every hour
+- Works on phones: touch is the pointer, tap is the A button
+
+## Facts
+- Address: https://news.quatricsoftware.com/
+- Needs: a current browser with WebAssembly and WebGL 2; phones and tablets work.
+- Data: WiiLink's News Channel servers (news.wiilink.ca).
+- Status: unofficial fan project; not affiliated with Nintendo or WiiLink.
+- Related: [Forecast Channel](https://forecast.quatricsoftware.com/)
+
+## Questions
+**What is the News Channel?** The news reader of the Nintendo Wii. It listed headlines by section, showed a slide show of top stories and a globe of where they happened.
+
+**Are the headlines live?** Yes. The page asks WiiLink's news servers for the current articles, which are refreshed hourly.
+
+**Does it work on a phone?** Yes. Touch moves the pointer and a tap is the A button. Hold the phone sideways for the largest picture.
+
+**Is this an official Nintendo or WiiLink product?** No. It is an unofficial fan project and is not affiliated with or endorsed by Nintendo or WiiLink.
+

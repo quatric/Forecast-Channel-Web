@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /proxy/
+
+Sitemap: https://forecast.quatricsoftware.com/sitemap.xml

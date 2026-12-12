@@ -1,0 +1,66 @@
+#ifndef NW4R_UT_LOCK_H
+#define NW4R_UT_LOCK_H
+#include <nw4r/types_nw4r.h>
+
+#include <nw4r/ut/ut_NonCopyable.h>
+
+#include <revolution/os.h>
+
+namespace nw4r {
+namespace ut {
+namespace detail {
+
+/******************************************************************************
+ *
+ * Mutex lock functions
+ *
+ ******************************************************************************/
+inline void Lock(OSMutex& rMutex) {
+    OSLockMutex(&rMutex);
+}
+inline void Unlock(OSMutex& rMutex) {
+    OSUnlockMutex(&rMutex);
+}
+
+/******************************************************************************
+ *
+ * AutoLock
+ *
+ ******************************************************************************/
+template <typename T> class AutoLock : private NonCopyable {
+public:
+    // Locks through the parameter, not the member (as in TP's nw4hbm, the
+    // same NW4R revision); this affects register allocation
+    explicit AutoLock(T& rLockObj) : mLockObj(rLockObj) {
+        Lock(rLockObj);
+    }
+    ~AutoLock() {
+        Unlock(mLockObj);
+    }
+
+private:
+    T& mLockObj; // at 0x0
+};
+
+} // namespace detail
+
+/******************************************************************************
+ *
+ * AutoInterruptLock
+ *
+ ******************************************************************************/
+class AutoInterruptLock : private NonCopyable {
+public:
+    AutoInterruptLock() : mOldState(OSDisableInterrupts()) {}
+    ~AutoInterruptLock() {
+        OSRestoreInterrupts(mOldState);
+    }
+
+private:
+    BOOL mOldState; // at 0x0
+};
+
+} // namespace ut
+} // namespace nw4r
+
+#endif

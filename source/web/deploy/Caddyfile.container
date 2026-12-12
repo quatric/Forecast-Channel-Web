@@ -1,0 +1,48 @@
+# Runs inside the incus container: serves the two sites on port 80 (TLS is done by the host's Caddy).
+# Site folders: /srv/forecast and /srv/news (see assemble_site.sh).
+{
+	auto_https off
+	admin off
+}
+
+(site) {
+	encode zstd gzip
+	header {
+		# SharedArrayBuffer (the game's threads) needs a cross-origin isolated page.
+		Cross-Origin-Opener-Policy same-origin
+		Cross-Origin-Embedder-Policy require-corp
+		Cross-Origin-Resource-Policy same-origin
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Cache-Control "no-cache"
+		# shortcut: not for search engines while the site is being tested; remove when it is ready.
+		X-Robots-Tag "noindex, nofollow"
+	}
+}
+
+http://forecast.quatricsoftware.com {
+	import site
+	root * /srv/forecast
+	# The browser cannot read WiiLink's servers directly (no CORS header): they are fetched from here.
+	handle_path /proxy/forecast/* {
+		reverse_proxy http://fore.wiilink24.com {
+			header_up Host fore.wiilink24.com
+		}
+	}
+	@home path /
+	rewrite @home /forecastchannel.html
+	file_server
+}
+
+http://news.quatricsoftware.com {
+	import site
+	root * /srv/news
+	handle_path /proxy/news/* {
+		reverse_proxy http://news.wiilink.ca {
+			header_up Host news.wiilink.ca
+		}
+	}
+	@home path /
+	rewrite @home /newschannel.html
+	file_server
+}

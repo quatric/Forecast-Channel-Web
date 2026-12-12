@@ -1,0 +1,23 @@
+{
+  "name": "Wii Forecast Channel",
+  "short_name": "Forecast Channel",
+  "description": "Play the Wii Forecast Channel in your web browser: live weather, forecasts and the spinning globe, using WiiLink's weather data. An unofficial fan port that works on phones.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#0a5fc4",
+  "background_color": "#0b2a8a",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
