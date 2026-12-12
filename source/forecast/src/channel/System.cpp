@@ -897,9 +897,9 @@ void DrawLine(const Vec* start, const Vec* end, u8 width, const GXColor& startCo
 
     GXBegin(GX_LINES, GX_VTXFMT0, 2);
     GXPosition3f32(start->x, start->y, start->z);
-    GXColor1u32(*(const u32*)&startColor);
+    GXColor4u8(startColor.r, startColor.g, startColor.b, startColor.a);
     GXPosition3f32(end->x, end->y, end->z);
-    GXColor1u32(*(const u32*)&endColor);
+    GXColor4u8(endColor.r, endColor.g, endColor.b, endColor.a);
     GXEnd();
 }
 

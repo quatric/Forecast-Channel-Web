@@ -72,7 +72,7 @@ void DrawQuad(const Vec* verts, const GXColor* color) {
     GXBegin(GX_QUADS, GX_VTXFMT0, 4);
     for (int i = 0; i < 4; i++) {
         GXPosition3f32(verts[i].x, verts[i].y, verts[i].z);
-        GXColor1u32(*(const u32*)color);
+        GXColor4u8(color->r, color->g, color->b, color->a); // not a u32 cast: the bytes would be read little-endian
     }
     GXEnd();
 }
@@ -108,7 +108,7 @@ void DrawGradientQuad(const Vec* verts, const GXColor* colors) {
     GXBegin(GX_QUADS, GX_VTXFMT0, 4);
     for (int i = 0; i < 4; i++) {
         GXPosition3f32(verts[i].x, verts[i].y, verts[i].z);
-        GXColor1u32(*(const u32*)&colors[i]);
+        GXColor4u8(colors[i].r, colors[i].g, colors[i].b, colors[i].a);
     }
     GXEnd();
 }

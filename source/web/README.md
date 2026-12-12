@@ -79,9 +79,9 @@ the two small sprites (`--sun`, `--news-icon`).
 A site needs `/proxy/forecast/` (or `/proxy/news/`) on its own server, as `serve.py` does; without it the
 channel falls back to the old offline files.
 
-## Tall (portrait) screen: first slice (opt-in)
+## Tall (portrait) screen: first slice
 
-`?tall` on the Forecast Channel page, on a phone held upright, asks for a 608-wide screen as high as the phone
+The Forecast Channel page, in a window taller than wide (a phone held upright), asks for a 608-wide screen as high as the phone
 (`FORECASTCHANNEL_PORTRAIT_HEIGHT`, 600 to 2000 lines). The game's layouts are still authored for 456 lines, so:
 
 - a layout draws 1:1 in the middle of the tall screen (the picture behind it, the globe, fills the rest);
@@ -91,7 +91,11 @@ channel falls back to the old offline files.
 
 Known gaps: the Settings and city-picker screens have empty black bands above and below their 456-line content;
 the cyan boxes behind the globe's city labels (a blend approximation) show now that the globe is visible behind
-the hub; the News Channel has no portrait mode yet. It stays off by default until those are done.
+the hub; the News Channel has no portrait mode yet.
+
+It is automatic: `forecastTall()` in `args-forecastchannel.js` (window height over 1.15 times its width) picks the shape
+when the page starts, and `shell.html` reloads the page when turning the phone or resizing the window crosses it
+(the channel's place is lost). `?tall=0` keeps the 16:9 picture.
 
 A tap shorter than a frame is missed by the game (it polls input once per frame); real touch taps last longer.
 To test with a script, hold the key or the mouse button for 150 ms or more.

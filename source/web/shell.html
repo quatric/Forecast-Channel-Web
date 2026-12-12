@@ -107,13 +107,18 @@
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   }
   window.addEventListener('resize', sizeCanvas);
-  // The Forecast Channel picks its screen shape when it starts: turning the phone starts it again.
-  window.addEventListener('orientationchange', function () {
-    setTimeout(function () {
-      var upright = /[?&]tall\b/.test(location.search) && window.innerHeight > window.innerWidth * 1.15 && window.innerWidth <= 900;
-      if (document.body.classList.contains('forecast') && upright !== document.body.classList.contains('tall')) { location.reload(); }
-    }, 300);
-  });
+  // The Forecast Channel picks its screen shape when it starts: turning the phone (or reshaping the
+  // window) across upright/sideways starts it again.
+  var reshape;
+  function checkShape() {
+    clearTimeout(reshape);
+    reshape = setTimeout(function () {
+      if (document.body.classList.contains('forecast') && window.forecastTall &&
+          window.forecastTall() !== document.body.classList.contains('tall')) { location.reload(); }
+    }, 400);
+  }
+  window.addEventListener('orientationchange', checkShape);
+  window.addEventListener('resize', checkShape);
   window.addEventListener('orientationchange', sizeCanvas);
   sizeCanvas();
 
