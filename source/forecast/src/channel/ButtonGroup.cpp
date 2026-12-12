@@ -44,7 +44,13 @@ static void SpreadPage(nw4r::lyt::Pane* root) {
     nw4r::lyt::PaneList& list = root->GetChildList();
     for (nw4r::lyt::PaneList::Iterator it = list.GetBeginIter(); it != list.GetEndIter(); ++it) {
         nw4r::math::VEC3 t = it->GetTranslate();
-        t.y *= spread;
+        if (strncmp(it->GetName(), "week_", 5) == 0) {
+            // A week column is a fixed-size panel (week_?B) with its day, icon and temperatures inside: keep them where
+            // they are in the panel (the header row is at 74) and move only the whole column.
+            t.y = (t.y - 74.0f) + 74.0f * spread;
+        } else {
+            t.y *= spread;
+        }
         // the wind belt sits right above the strip with the update time at the bottom of the screen
         if (strcmp(it->GetName(), "belt_wind") == 0 || strcmp(it->GetName(), "wind_telop") == 0) {
             t.y = -0.5f * (f32)gScreenHeight + 120.0f;
