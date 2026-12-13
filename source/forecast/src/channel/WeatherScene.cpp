@@ -1080,6 +1080,11 @@ BOOL WeatherScene::StateConnect() {
             }
             break;
         case 1:
+#ifdef __EMSCRIPTEN__
+            // No save file yet: the browser's clock is the date, so go straight to the region and city.
+            mStatePhase = 9;
+            break;
+#endif
             mErrorWindow->Open(1);
             mDrawFunc = &WeatherScene::DrawError;
             mStatePhase = 4;

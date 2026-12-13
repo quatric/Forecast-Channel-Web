@@ -8,10 +8,21 @@
 #include <channel/System.h>
 #include <channel/WeatherScene.h>
 
+#include <stdlib.h>
 #include <wstring.h>
 
 // The list is placed in screen units; on a tall screen the layout is centred, so the list moves down with it.
 #define PortraitShift (0.5f * (GetScreenHeight() - 456))
+// The area and city lists use the whole screen: the title sits at the top edge, the list runs from just below it
+// to the bottom bar, and the extra rows shorten the paging.
+// The page's button sits in the top right corner, so the page asks for room below it (FORECASTCHANNEL_TOP_INSET, in
+// screen units; none when the variable is not set).
+static f32 TopInset() {
+    const char* e = getenv("FORECASTCHANNEL_TOP_INSET");
+    return e ? (f32)atoi(e) : 0.0f;
+}
+#define ListExtra (2.0f * PortraitShift - TopInset())
+#define ListPages(n) ((n) - 3 - (s32)(ListExtra / 60.0f))
 
 extern nw4r::ut::Font* gSysFont;
 extern TPLPalette* gCommonTpl;
@@ -85,10 +96,10 @@ WeatherAddress::WeatherAddress(void* arc)
     mDownArrowPos.x = 0.0f;
     mDownArrowPos.y = 0.0f;
     mDownArrowPos.z = 0.0f;
-    mListTop = 100.0f + PortraitShift;
+    mListTop = 100.0f + TopInset();
     mRowHeight = 60.0f;
-    mClipTop = 100.0f + PortraitShift;
-    mClipBottom = 393.0f + PortraitShift;
+    mClipTop = 100.0f + TopInset();
+    mClipBottom = 393.0f + 2.0f * PortraitShift;
     mScrollTarget = 0.0f;
     mScrollMax = 0.0f;
     mScrollMin = 0.0f;
@@ -178,7 +189,12 @@ WeatherAddress::WeatherAddress(void* arc)
 
     mBaseLayout = new ButtonGroup(arc, "base.brlyt", gButtonColors, false);
     mBaseLayout->FillScreen();
+    f32 savedBand = gPortraitBand;
+    gPortraitBand = 100.0f;   // the title box counts as top edge furniture
+    gPortraitTopInset = TopInset();
     mListLayout = new ButtonGroup(arc, "set_area1.brlyt", gButtonColors, false);
+    gPortraitBand = savedBand;
+    gPortraitTopInset = 0.0f;
     mConfirmLayout = new ButtonGroup(arc, "set_area2.brlyt", gButtonColors, false);
 
     mUpButton = mListLayout->FindButton("up");
@@ -395,7 +411,7 @@ s32 WeatherAddress::BuildCityList() {
     mOtherEntry.mX = mListX;
     mOtherEntry.mY = y;
     mNumEntries++;
-    mNumPages = mNumEntries - 3;
+    mNumPages = ListPages(mNumEntries);
     return 0;
 }
 
@@ -450,7 +466,7 @@ s32 WeatherAddress::BuildAreaList() {
         }
     }
 
-    mNumPages = mNumEntries - 3;
+    mNumPages = ListPages(mNumEntries);
     if (mNumPages <= 0) {
         return 0;
     }
@@ -475,7 +491,7 @@ void WeatherAddress::DrawCityList() {
     nw4r::ut::Color color;
     Vec quad[4];
 
-    SetScaledScissor(0, 103 + PortraitShift, GetScreenWidth(), 353);
+    SetScaledScissor(0, 103 + TopInset(), GetScreenWidth(), 353 + ListExtra);
     quad[0].z = quad[1].z = quad[2].z = quad[3].z = 0.0f;
     for (; entry != NULL; entry = entry->mNext) {
         if (!entry->mHidden) {
@@ -517,7 +533,7 @@ void WeatherAddress::DrawAreaList() {
     nw4r::ut::Color color;
     Vec quad[4];
 
-    SetScaledScissor(0, 103 + PortraitShift, GetScreenWidth(), 353);
+    SetScaledScissor(0, 103 + TopInset(), GetScreenWidth(), 353 + ListExtra);
     quad[0].z = quad[1].z = quad[2].z = quad[3].z = 0.0f;
     for (; entry != NULL; entry = entry->mNext) {
         if (!entry->mHidden) {

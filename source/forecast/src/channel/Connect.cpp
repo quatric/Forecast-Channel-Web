@@ -432,7 +432,9 @@ void Connect::DrawProgress() {
         SetProgressColor(alpha);
 
         u32 icon = sProgressIcons[gRegion != 0][i];
-        f32 y = 280.0f - 0.5f * (0.6f * GetTexHeight((TPLPalette*)gUnk80330B74, icon));
+        // The layout is centred on a tall screen, so the suns follow it (no shift on the 456-line screen).
+        f32 y = 280.0f + 0.5f * (f32)(gScreenHeight - SCREEN_HEIGHT) -
+                0.5f * (0.6f * GetTexHeight((TPLPalette*)gUnk80330B74, icon));
         Vec pos;
         pos.x = x - 0.5f * (0.6f * GetTexWidth((TPLPalette*)gUnk80330B74, icon));
         pos.y = y;

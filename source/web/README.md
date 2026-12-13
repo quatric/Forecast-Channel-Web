@@ -99,9 +99,11 @@ channel falls back to the old offline files.
 - The **save file** (`noerase/savedata.dat`, 32 bytes) lives in `/nand` and is copied to `localStorage` every 2 seconds
   and when the page is hidden, and restored at start. The Forecast Channel's city and units, and the News Channel's
   language, stay.
-- First run is the console's: the Forecast Channel asks for the date, then the region and the city (the old
-  convenience of taking the first city is off in the web build); the News Channel shows its language list once
-  (`sFirstBoot` in `d_s_news.cpp`), starting on the browser's language.
+- First run goes straight to the region and the city: the browser's clock is the date (the console's "Is this date and
+  time correct?" is skipped in both channels) and the language is the browser's (the News Channel's language list is
+  only shown when the news file itself asks for it). On a tall screen the region and city lists run from just under the
+  title at the top to the bottom bar (`WeatherAddress.cpp`; the title sits below the sound button, which the page's
+  `FORECASTCHANNEL_TOP_INSET` leaves room for).
 
 Country 100 (Russia) has English only, and the News Channel lists what the news file offers. Both channels' servers
 answer for every language, but only the ones the region's own text covers are picked.
@@ -172,7 +174,7 @@ The News Channel asks for the same tall screen (`NEWSCHANNEL_PORTRAIT_HEIGHT`). 
 places, so every screen still draws into a 456-line picture in the middle (`GetScreenInset()` lines above and below;
 `GetScreenHeight()` stays 456) and the default scissor clips to it. The paper behind everything is stretched over the whole screen (`Draw2D_Tex`, and `Draw2D_FillSurround` for screens
 that draw none), and the bars along the top and the bottom of a layout move out to the screen's edges (`PaneButton`, hit
-areas with them). The article text runs from the top of the screen to its bottom (`kArticleTop()` in `MainScreen.cpp`). The globe, behind the article and in its own view, is not clipped and
+areas with them). The article text runs from the top of the screen to its bottom (`kArticleTop()` in `MainScreen.cpp`). The section and headline lists start under the top bar and run to the bottom one (`listPos` in `MainScreen.cpp`, `Ticker::Layout`), so a phone shows eleven headlines where the 16:9 picture shows four; the "between the bars" limits for taps and drags (63 to 393 on the 456-line picture) widen by `GetScreenInset()` on each side. The globe, behind the article and in its own view, is not clipped and
 fills the screen (its camera takes the whole height). The pointer maps to the whole window and its y stays in the picture's
 0 to 456 lines (`KPADRect`), the fader, the cursor effect and the boot ortho cover the whole screen, and the GX layer takes
 frame heights over 1024 lines (12-bit copy rectangles; the fade texture and MEM2 are larger in the web build).
