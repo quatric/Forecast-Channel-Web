@@ -88,7 +88,7 @@ if (typeof window !== "undefined") (function () {
       ["channel.region", "channel.save.forecast", "channel.save.news"].forEach(function (k) {
         try { localStorage.removeItem(k); } catch (e) { /* blocked */ }
       });
-      if (history.replaceState) { history.replaceState(null, "", location.href.replace(/([?&])reset(=[^&]*)?&?/, "$1").replace(/[?&]$/, "")); }
+      if (history.replaceState) { history.replaceState(null, "", location.href.replace(/([?&])reset(=[^&#]*)?&?/, "$1").replace(/[?&](?=#|$)/, "")); }
     }
     var kept = null;
     try { kept = JSON.parse(get("channel.region")); } catch (e) { /* none */ }
