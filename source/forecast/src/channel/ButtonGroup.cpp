@@ -81,6 +81,19 @@ ButtonGroup::ButtonGroup(void* arc, const char* layoutName, ButtonColors* colors
         gPortraitBand = 1.0e9f;
     }
 
+    if (gScreenHeight > SCREEN_HEIGHT && strncmp(layoutName, "day_6h_n", 8) == 0) {
+        // The hourly page's shadow (bg_filter) is a 608x456 picture. On a tall screen it is stretched, up and down from the
+        // middle, to the inner edges of the two button bars (62 lines high each, at the edges of the screen), so it
+        // shades the belts and the whole page behind the hours and leaves the bars alone.
+        nw4r::lyt::Pane* filter = mLayout->GetRootPane()->FindPaneByName("bg_filter", true);
+        if (filter != NULL) {
+            nw4r::lyt::Size size = filter->GetSize();
+            f32 height = (f32)gScreenHeight - 2.0f * 62.0f;
+            size.height = height > (f32)SCREEN_HEIGHT ? height : (f32)SCREEN_HEIGHT;
+            filter->SetSize(size);
+        }
+    }
+
     mDrawInfo = new nw4r::lyt::DrawInfo;
     mDrawInfo->SetInfluencedAlpha(influencedAlpha);
     mDrawInfo->SetLocationAdjust(true);
