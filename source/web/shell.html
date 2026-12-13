@@ -68,7 +68,17 @@
     height: calc(100vh - env(safe-area-inset-top, 0px) - var(--strip) - env(safe-area-inset-bottom, 0px));
     height: calc(100dvh - env(safe-area-inset-top, 0px) - var(--strip) - env(safe-area-inset-bottom, 0px)); }
   .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  #status .dots { display: none; gap: 8px; margin-top: 18px; height: 40px; align-items: center; }
+  body.news #status .dots { display: flex; }
+  /* the News Channel's own newspaper icon (its texture), six of them, each jumping and fading in turn */
+  #status .dots i { width: 24px; height: 35px; opacity: .2; animation: paper 1.2s infinite;
+    background: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAB4AAAAsCAYAAABygggEAAACmElEQVR42sWYgY3CMAxFWYEVWIEVWIEVWIEVWKErdAVW6AqswAq9vKofJa7TJKUnkFzdgft/avvbaQ7jOB5+Yf8G/H6/j8MwnLFdiQXc9/318Xjcw+dxvV778/k8HI/H9yFAY5fL5dlEXAtcstPp9MoSA3y73TpWh2MDKE80hnvHsLCx67oxLHQMC54MHxaZJW4Bfj6fE+jr9SpaIJ1wiN4qcXjyJuCSsXBwvQKbLgovpPGNChnfYwpjLTHRApc6cYnJLQ6EUjdBwv/WWohDMSqSd5eYwlKodRNP6BF7UYkjEi9YTwx+tqpnhyJxi4GX0/J0IQezQ/Ik3xKjhJyWpwtVh0NoDs3ECq/CHdfAmpY/XWp2SPJXAq4xSTXbMuXQqlUVl4qKAiXE5JeqVhMJvieX2NOyB2qB1wwfNZGAc3GJrZYhqAFmEfgqLTYd0nL4/eYSWy1LDiXgkqmymW4uMT9YLe9hLBhcRqpLTChmh12JidIs1cElJvlWy3sYqfG0/PmDcve0XCOntX6tUNu5nIq6Ucu1rdPTckKsvZSdQGv5s91NEYj9SJ/VckJMAcyDe9c8e1pOiCl5O5db2mYux5rLsZYT4pKWIfCAa+dyrOWEuKTl3KgsTTBPywlxjZa3jEZPywmxtMxE2TPH1Iydy8sdfkHL8ZisNfytlhfE0nIunFty7Gl5QVzSstcgalIhSUnLC+ItWvb6tY2K1fKCWFpmgK9peeseW1peEH+j5TjHJS0viGu0vDXPsZYXxFvncqmBxHM5exTRMpdVVGoU5JJCImLSrrUscazlGFj7aYDpbjlg7xyE7TM72WxVx1puOWARMG+evARSK/btoXjqIy2rGFiIBeZFzzvb+OqATQdj3wD/7GSvZH9tgWzhtxqShQAAAABJRU5ErkJggg==) no-repeat center / contain; }
+  #status .dots i:nth-child(2) { animation-delay: .2s; } #status .dots i:nth-child(3) { animation-delay: .4s; }
+  #status .dots i:nth-child(4) { animation-delay: .6s; } #status .dots i:nth-child(5) { animation-delay: .8s; }
+  #status .dots i:nth-child(6) { animation-delay: 1s; }
+  @keyframes paper { 0%, 100% { opacity: .2; transform: none; } 30% { opacity: 1; transform: translateY(-5px); } }
   #status .hint { color: #fff; font-size: 14px; margin-top: 14px; }
+  body.news #status .hint { margin-top: 18px; }
   /* the two page buttons, side by side in the top right corner (sound is the corner one) */
   #tools { position: fixed; right: 6px; top: calc(env(safe-area-inset-top, 0px) + 4px); z-index: 4;
     display: flex; flex-direction: row; gap: 8px; align-items: center; }
@@ -100,7 +110,7 @@
 <!--SEO_BODY-->
 <div id="area" aria-hidden="true"></div>
 <canvas id="canvas" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas>
-<div id="status"><div id="status-text">Loading…</div><div class="hint">Tap the screen to start the sound.</div></div>
+<div id="status"><div id="status-text">Loading…</div><div class="dots"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="hint">Tap the screen to start the sound.</div></div>
 <div id="tools">
   <button id="fs" type="button" aria-label="Full screen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   <button id="snd" type="button" aria-label="Sound" aria-pressed="true">&#9834;</button>
