@@ -83,8 +83,10 @@ channel falls back to the old offline files.
 
 `region.js` (a pre-js for both pages) picks the console's settings once, from the browser, and keeps them:
 
-- **Country**: the first browser language with a region (`en-GB` is the United Kingdom; `de` is guessed as Germany)
-  gives the Wii country number (the Wii Settings list, plus the extra numbers the WiiLink forecast server answers for,
+- **Country**: the browser's time zone says where it is (`America/Argentina/Buenos_Aires` is Argentina, whatever the
+  language is: `en-US` is the language of half the world; the table comes from the system's tz database,
+  `tools/make_tz.py`). Without a zone it knows, the first browser language with a region (`es-AR` is Argentina) is used,
+  and last a bare language's likeliest country (`de` is guessed as Germany, `es` as Spain). It gives the Wii country number (the Wii Settings list, plus the extra numbers the WiiLink forecast server answers for,
   checked with HEAD requests: 171 of the 254 numbers AnyGlobe-Changer lists). Countries it does not serve (most of
   Africa and the Pacific) start on the United States (country 049), which is also where a browser that names no country starts.
 - **Area**: Japan (1), the Americas (3 to 52) and everything else (Europe and the rest of the world) are the three
@@ -93,7 +95,8 @@ channel falls back to the old offline files.
   Spanish; Europe: English, German, French, Spanish, Italian, Dutch; Russia: English), else English.
 - `?region=DE` (or `?country=DE`; a two-letter ISO code or the Wii's country number), `?lang=de` (a two-letter code or
   the Wii's language number: 0 ja, 1 en, 2 de, 3 fr, 4 es, 5 it, 6 nl) and `?reset` (forget all of it, and the save file)
-  work on both pages; the country and language are kept for the next visit, so the save file's country always matches.
+  work on both pages. A country asked for this way is kept for the next visit; one the page worked out is worked out
+  again every visit (the saved city is forgotten when the country changes), so the save file's country always matches.
   Only those exact shapes are read (`region.js`: two letters, or up to three digits in range); anything else is
   ignored, and the program only ever gets numbers from the page's own tables, never the address's text.
 - The **save file** (`noerase/savedata.dat`, 32 bytes) lives in `/nand` and is copied to `localStorage` every 2 seconds
