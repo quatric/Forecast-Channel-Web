@@ -15,7 +15,8 @@ Module["preRun"] = (Module["preRun"] || []).concat([function () {
   if (window.channelTall()) {
     document.body.classList.add("tall");
     var box = document.getElementById("canvas").getBoundingClientRect();
-    var tallHeight = Math.min(2000, Math.round(608 * box.height / box.width / 2) * 2);
+    var ratio = (box.width > 0 && box.height > 0) ? (box.height / box.width) : (window.innerWidth > 0 ? window.innerHeight / window.innerWidth : 1);
+    var tallHeight = Math.max(2, Math.min(2000, Math.round(608 * ratio / 2) * 2));
     ENV["FORECASTCHANNEL_PORTRAIT_HEIGHT"] = String(tallHeight);
     window.tallAspect = 608 / tallHeight; // the shell keeps the canvas this shape
   }

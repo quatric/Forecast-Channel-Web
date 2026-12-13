@@ -57,8 +57,15 @@ int ReadOffline(const char* path, u8** data, u32* size) {
     if (f == nullptr) {
         return PC_NEWS_STATUS_UNREACHABLE;
     }
-    std::fseek(f, 0, SEEK_END);
+    if (std::fseek(f, 0, SEEK_END) != 0) {
+        std::fclose(f);
+        return PC_NEWS_STATUS_ERROR;
+    }
     long n = std::ftell(f);
+    if (n < 0) {
+        std::fclose(f);
+        return PC_NEWS_STATUS_ERROR;
+    }
     std::fseek(f, 0, SEEK_SET);
     u8* buf = static_cast<u8*>(std::malloc(n > 0 ? static_cast<size_t>(n) : 1));
     if (buf == nullptr || std::fread(buf, 1, static_cast<size_t>(n), f) != static_cast<size_t>(n)) {

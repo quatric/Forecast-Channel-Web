@@ -190,10 +190,11 @@ EfbTarget DesiredEfb() {
                 maxSize = maxRenderbuffer;
             }
         }
-        f32 limit = static_cast<f32>(maxSize / PC_GX_EFB_WIDTH);
-        if (limit >= 1.0f) {
-            sx = sx > limit ? limit : sx;
-            sy = sy > limit ? limit : sy;
+        f32 limitX = static_cast<f32>(maxSize / PC_GX_EFB_WIDTH);
+        f32 limitY = static_cast<f32>(maxSize / PC_GX_EFB_HEIGHT);
+        if (limitX >= 1.0f && limitY >= 1.0f) {
+            sx = sx > limitX ? limitX : sx;
+            sy = sy > limitY ? limitY : sy;
             if (sx != 1.0f || sy != 1.0f) {
                 t.scaleX = sx;
                 t.scaleY = sy;

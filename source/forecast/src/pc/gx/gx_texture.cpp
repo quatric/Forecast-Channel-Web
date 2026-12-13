@@ -103,22 +103,6 @@ static void SetSwizzle(const GLint* s) {
 }
 #endif
 
-// Asks the replacer for a larger picture of the entry's image, whose decoded
-// texels are in sScratch, and uploads it with the levels between its size and
-// the image's. False: there is none, upload the image.
-
-// Sets the four swizzles. WebGL 2 has no GL_TEXTURE_SWIZZLE_RGBA: it sets them one by one.
-static void SetSwizzle(const GLint* s) {
-#ifdef __EMSCRIPTEN__
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_R, s[0]);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_G, s[1]);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_B, s[2]);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_A, s[3]);
-#else
-    glTexParameteriv(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_RGBA, s);
-#endif
-}
-
 bool UploadReplacement(Entry& e) {
     static GLint maxSize;
     if (maxSize == 0) {

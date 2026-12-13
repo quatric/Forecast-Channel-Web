@@ -238,8 +238,9 @@ NWC24Err DownloadOne(const PCNewsSource* source, const NWC24iDlTask* task, bool 
         sErrorCode = kErrorBadFile;
         result = NWC24_ERR_VERIFY_SIGNATURE;
     } else {
-        std::fprintf(stderr, "NWC24: %s payload %u bytes, first %02x %02x %02x %02x\n", url, payloadSize, payload[0],
-                     payload[1], payload[2], payload[3]);
+        std::fprintf(stderr, "NWC24: %s payload %u bytes, first %02x %02x %02x %02x\n", url, payloadSize,
+                     payloadSize > 0 ? payload[0] : 0, payloadSize > 1 ? payload[1] : 0,
+                     payloadSize > 2 ? payload[2] : 0, payloadSize > 3 ? payload[3] : 0);
         void* file = VFOpenFile(name, "w", 0);
         if (file == NULL) {
             result = NWC24_ERR_INTERNAL_VF;
