@@ -296,6 +296,13 @@ void OpenDevice() {
     } else if (PCGetConfig()->noWindow) {
         why = "--no-window";
     }
+#ifdef __EMSCRIPTEN__
+    // In the browser SDL plays through a ScriptProcessorNode that the page's main thread fills, one buffer at a time (1024
+    // frames, about 21 ms, by default). If the main thread is busy for longer than one buffer the sound breaks up, which
+    // it does on Windows in Firefox and Chromium; 2048 frames (about 43 ms) gives it twice as long. The queue target
+    // below follows the device's buffer, so the delay grows only by that much.
+    SDL_SetHint(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES, "2048");
+#endif
     if (why == NULL) {
         if (!SDL_InitSubSystem(SDL_INIT_AUDIO)) {
             std::fprintf(stderr, "audio: SDL has no audio (%s)\n", SDL_GetError());
