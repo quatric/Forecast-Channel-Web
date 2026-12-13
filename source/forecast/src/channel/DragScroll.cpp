@@ -2,6 +2,8 @@
 #include <channel/ChannelMathData.h>
 #include <nw4r/math.h>
 
+f32 PCVIGetScroll(); // src/pc/sdk/vi.cpp
+
 
 // Layout matches gDragScroll in SceneBase.cpp (size 0x34).
 struct DragScroll {
@@ -41,6 +43,13 @@ void DragScroll::UpdateChan(s32 chan) {
     s32* pState = &mState[chan];
 
     f32 scroll = GetScreenCenterY() - gPointerY[chan][0];
+    f32 drag = chan == 0 ? PCVIGetScroll() : 0.0f;
+    if (drag != 0.0f) { // a finger on the list (or coasting): the list follows it by the same distance
+        *pScroll = drag * (f32)GetScreenHeight() * 10.0f;
+        *pTimer = 0;
+        *pState = *pScroll > sDragScrollZero ? 1 : 2;
+        return;
+    }
     *pScroll = scroll;
 
     BOOL zero = scroll < sDragScrollThreshold && scroll > sDragScrollNegThreshold;

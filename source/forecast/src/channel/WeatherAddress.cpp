@@ -336,7 +336,10 @@ void WeatherAddress::SelectCurrentCity() {
     }
 }
 
+void PCVIMarkList(); // src/pc/sdk/vi.cpp: the page's touch layer scrolls this list with a finger
+
 void WeatherAddress::UpdateInput() {
+    PCVIMarkList();
     UpdateButtons(mActiveLayout, 40);
 
     if (gHoldAll & 0x400) {

@@ -145,12 +145,14 @@ tells the game through exported functions in `src/pc/sdk/vi.cpp` (`pc_set_touch`
   follows the finger (the News Channel's bars slide in when it points at an edge) and lifting it is a click.
   `PCVIMarkGlobe()` (called while the globe takes input: `WeatherAround::CalcActive`, the News Channel's globe layout)
   tells the page which of the two it is.
-- **A flick on the globe** goes on spinning: the pointer carries on at the finger's speed (capped) and slows down; touching the
-  globe stops it (`FLING_*` in `touch.js`).
-- **Dragging a News Channel list or article** acts like holding B and gliding the pointer (`pc_set_scroll`, `PointerScroll.cpp`):
-  it follows the finger and coasts on after the lift. A swipe sideways presses the control pad's right or left (the next or
+- **Dragging a News Channel list or article**, or the Forecast Channel's region and city list, acts like holding B and gliding
+  the pointer (`pc_set_scroll`, `PointerScroll.cpp`, `DragScroll.cpp`; the Forecast Channel marks its list with
+  `PCVIMarkList()`, `pc_list_screen`): it follows the finger and coasts on after the lift. A swipe sideways presses the control pad's right or left (the next or
   previous article); a swipe up or down on the Forecast Channel presses down or up.
-- **Holding a finger still** (about 0.4 s) holds A, so the game's buttons repeat while it rests (the arrow buttons).
+- **Holding a finger still** (about 0.4 s) on a bar holds A, so the game's buttons repeat while it rests (the arrow buttons);
+  on the page it holds the remote's 1 button, and dragging on from there underlines the article text (the game's own
+  selection, `MainScreen::StartDrag`).
+- **Lifting a finger on the globe** lets A go at once; the game's own spin carries the globe on.
 - **Pinching** with two fingers presses plus or minus (text size); moving both fingers up or down over the globe presses the
   tilt buttons.
 - On a tall (portrait) screen the buttons for the sound and the full screen sit in a black strip above the picture; turning

@@ -46,6 +46,9 @@ bool PCVIGetKey(int scancode);
 f32 PCVIGetTwist();
 // The globe is on the screen this frame (a finger drags it there; anywhere else it points and taps).
 void PCVIMarkGlobe();
+// A list a finger can drag is on the screen this frame; and how far a finger has dragged it (screen heights per frame, 0: none).
+void PCVIMarkList();
+f32 PCVIGetScroll();
 
 // Switches the window between fullscreen (the desktop's mode) and windowed.
 // Does nothing without a visible window. The second function counts the

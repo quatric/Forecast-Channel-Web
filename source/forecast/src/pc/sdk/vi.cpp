@@ -350,6 +350,8 @@ static volatile int sTouchOn;                  // a finger is the pointer
 static volatile int sTouchA;                   // ... and presses A (the left mouse button)
 static volatile float sTouchX, sTouchY;        // ... where, as a fraction of the canvas
 static volatile u32 sGlobeFrame;               // the last frame the globe was on the screen
+static volatile u32 sListFrame;                // the last frame a draggable list was on the screen
+static volatile float sPageScroll;             // a finger dragging the list: screen heights moved since the last frame
 #endif
 
 bool PCVIGetPointer(f32* x, f32* y) {
@@ -424,7 +426,28 @@ extern "C" EMSCRIPTEN_KEEPALIVE void pc_set_touch(int on, float x, float y, int 
 extern "C" EMSCRIPTEN_KEEPALIVE int pc_globe_screen(void) {
     return PCVIGetFrameCount() - sGlobeFrame <= 3;
 }
+// 1 while a list the finger can drag (the region and city list) is up.
+extern "C" EMSCRIPTEN_KEEPALIVE int pc_list_screen(void) {
+    return PCVIGetFrameCount() - sListFrame <= 3;
+}
+extern "C" EMSCRIPTEN_KEEPALIVE void pc_set_scroll(float fraction) {
+    sPageScroll = fraction;
+}
 #endif
+
+void PCVIMarkList() {
+#ifdef __EMSCRIPTEN__
+    sListFrame = PCVIGetFrameCount();
+#endif
+}
+
+f32 PCVIGetScroll() {
+#ifdef __EMSCRIPTEN__
+    return sPageScroll;
+#else
+    return 0.0f;
+#endif
+}
 
 void PCVIMarkGlobe() {
 #ifdef __EMSCRIPTEN__
