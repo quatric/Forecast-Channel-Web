@@ -81,12 +81,13 @@
   @keyframes paper { 0%, 100% { opacity: .2; transform: none; } 30% { opacity: 1; transform: translateY(-5px); } }
   #status .hint { color: #fff; font-size: 14px; margin-top: 14px; }
   body.news #status .hint { margin-top: 18px; }
-  /* the two page buttons, side by side in the top right corner (sound is the corner one) */
+  /* the page buttons, side by side in the top right corner (sound is the corner one) */
   #tools { position: fixed; right: 6px; top: calc(env(safe-area-inset-top, 0px) + 4px); z-index: 4;
     display: flex; flex-direction: row; gap: 8px; align-items: center; }
   #tools button { font: 700 14px rodin, system-ui, sans-serif; display: inline-flex; align-items: center; justify-content: center; padding: 0; width: 44px; height: 44px; min-width: 44px; min-height: 44px; border-radius: 8px;
     border: 1px solid rgba(255, 255, 255, .35); background: rgba(0, 0, 0, .45); color: #fff; }
   #tools button[hidden] { display: none; }
+  #tools button:disabled { opacity: .5; }
   #snd { position: relative; font-size: 20px !important; }
   #snd.off::after { content: ""; position: absolute; left: 9px; right: 9px; top: 50%; height: 2px; background: #fff;
     transform: rotate(-45deg); }
@@ -115,6 +116,7 @@
 <div id="status"><div id="status-text">Loading…</div><div class="dots"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="hint">Tap the screen to start the sound.</div></div>
 <div id="tools">
   <button id="fs" type="button" aria-label="Full screen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  <button id="loc" type="button" aria-label="Use my location once to pick the country" title="Use my location once to pick the country"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></button>
   <button id="snd" type="button" aria-label="Sound" aria-pressed="true">&#9834;</button>
 </div>
 <script>
@@ -192,6 +194,22 @@
   window.addEventListener('orientationchange', checkFlip);
 
   // Full screen (and landscape where the browser allows it) for a phone.
+  // Picks the country from the device's position, once and only when this is pressed. The browser asks first; the
+  // position is neither kept nor sent (region.js looks it up in a built-in list of outlines), and the country found is
+  // shown before it is used, since a position on a river border can fall on the other side.
+  var locBtn = document.getElementById('loc');
+  if (!navigator.geolocation) { locBtn.hidden = true; }
+  locBtn.addEventListener('click', function () {
+    if (typeof window.channelLocate !== 'function') { return; } // the game script has not loaded yet
+    locBtn.disabled = true;
+    window.channelLocate(function (error, found) {
+      locBtn.disabled = false;
+      if (error) { window.alert(error); return; }
+      if (!window.confirm('Your location is in ' + found.name + '. Use it as your country?\n\nThe channel restarts, and a city you saved for another country is forgotten. Your position is not kept.')) { return; }
+      found.apply();
+      location.reload();
+    });
+  });
   document.getElementById('fs').addEventListener('click', function () {
     var root = document.documentElement;
     var request = root.requestFullscreen || root.webkitRequestFullscreen;

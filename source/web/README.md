@@ -89,6 +89,13 @@ channel falls back to the old offline files.
   and last a bare language's likeliest country (`de` is guessed as Germany, `es` as Spain). It gives the Wii country number (the Wii Settings list, plus the extra numbers the WiiLink forecast server answers for,
   checked with HEAD requests: 171 of the 254 numbers AnyGlobe-Changer lists). Countries it does not serve (most of
   Africa and the Pacific) start on the United States (country 049), which is also where a browser that names no country starts.
+- **Use my location** (the pin button, top right): picks the country from the device's position, once, only when pressed.
+  The browser asks first; the page then names the country it found and asks before using it. It is kept like a country
+  given in the address (`manual`, so no later guess replaces it), and a city saved for another country is forgotten.
+  The position is looked up inside the page against Natural Earth's 1:110m outlines (`tools/make_borders.py`, public
+  domain), with the nearest outline edge or time zone city (`tools/make_tz.py points`) for shores and small islands; it
+  is not sent anywhere and not kept. The outlines are coarse: a place on a river border (Posadas, Windsor) can come out
+  as the country across it, and one the forecast does not serve is told so and left alone.
 - **Area**: Japan (1), the Americas (3 to 52) and everything else (Europe and the rest of the world) are the three
   regions the channels behave differently in: units, text, the city list, and the languages offered.
 - **Language**: the browser's, if the region offers it (Japan: Japanese or English; the Americas: English, French,
