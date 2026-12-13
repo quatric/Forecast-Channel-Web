@@ -46,17 +46,24 @@
   #status { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
     justify-content: flex-start; gap: 14px; background: #000; color: #ddd; z-index: 2; box-sizing: border-box;
     font: 16px/1.4 rodin, system-ui, sans-serif; text-align: center; padding: 38dvh 4vw 0; }
-  body.forecast #status { background: linear-gradient(100deg, #1f9fe0, #00007a); color: #fff; }
-  body.news #status { background: #b9bab3; color: #fff; }
-  #status-text { box-sizing: border-box; width: 100%; max-width: 560px; padding: 26px 16px; border-radius: 10px;
-    background: rgba(0, 20, 70, .45); }
-  body.news #status-text { background: rgba(70, 82, 68, .9); }
-  #status .dots { display: flex; gap: 14px; margin-top: 10px; }
-  #status .dots i { width: 14px; height: 14px; border-radius: 50%; background: #ffd75a; opacity: .15; animation: pulse 1.2s infinite; }
-  body.news #status .dots i { background: #3c3c3c; border-radius: 3px; }
+  body.forecast #status { background: radial-gradient(ellipse at 0% 0%, #35b6f5 0%, rgba(0,0,0,0) 55%), linear-gradient(100deg, #1478d8, #00007c); color: #fff; }
+  body.news #status { color: #fff; background:
+    radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 55%, rgba(60,60,55,.35) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .35 0 0 0 0 .33 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E"), #bcbdb7; }
+  #status-text { position: relative; box-sizing: border-box; width: 100%; max-width: 560px; padding: 26px 16px; border-radius: 10px;
+    background: rgba(0, 30, 90, .45); font-size: 15px; letter-spacing: .02em; box-shadow: 0 0 0 1px rgba(255,255,255,.06) inset; }
+  body.news #status-text { background: #5b6a58; box-shadow: 0 1px 0 rgba(255,255,255,.25) inset; }
+  /* the News Channel's cat sits on the corner of the box */
+  body.news #status-text::before { content: ""; position: absolute; right: 22px; top: -30px; width: 34px; height: 30px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 30'%3E%3Cpath fill='%23232323' d='M8 30V19C5 17 4 13 6 9l1-7 4 5c2-1 4-1 6 0l4-5 1 7c2 4 1 8-1 10l-1 3c4 1 7 4 9 7z'/%3E%3Cpath fill='none' stroke='%23232323' stroke-width='2' d='M24 28c6 0 9-3 7-9'/%3E%3C/svg%3E") no-repeat center / contain; }
+  #status .dots { display: flex; gap: 14px; margin-top: 18px; height: 30px; align-items: center; }
+  #status .dots i { width: 30px; height: 30px; margin: 0 -2px; opacity: .2; animation: pulse 1.2s infinite;
+    background: radial-gradient(circle, #fffbe0 0%, #ffd966 22%, rgba(255,200,60,.55) 45%, rgba(255,200,60,0) 70%); }
+  body.news #status .dots i { width: 16px; height: 22px; margin: 0 4px; border-radius: 2px; border: 1.5px solid #3a3a3a; background:
+    repeating-linear-gradient(#eee 0 2px, #777 2px 3px) padding-box; }
   #status .dots i:nth-child(2) { animation-delay: .2s; } #status .dots i:nth-child(3) { animation-delay: .4s; }
   #status .dots i:nth-child(4) { animation-delay: .6s; } #status .dots i:nth-child(5) { animation-delay: .8s; }
-  @keyframes pulse { 0%, 100% { opacity: .15; } 30% { opacity: 1; } }
+  @keyframes pulse { 0%, 100% { opacity: .2; } 30% { opacity: 1; } }
   #status.done { display: none; }
   /* the room the tall screen may use: the window inside the safe area (the canvas is fitted into it) */
   :root { --strip: 0px; }
