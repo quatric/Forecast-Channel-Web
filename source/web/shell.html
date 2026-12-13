@@ -129,7 +129,7 @@
   var statusBox = document.getElementById('status');
   var Module = {
     canvas: canvas,
-    preRun: [function () { gameStarted = true; }],
+    preRun: [function () { gameStarted = true; startDpr = Math.min(window.devicePixelRatio || 1, 2); }],
     print: function (text) { console.log(text); },
     printErr: function (text) { console.error(text); },
     setStatus: function (text) {
@@ -148,8 +148,13 @@
   // the device pixel ratio is capped at 2 to keep the GPU load reasonable.
   var area = document.getElementById('area');
   var gameStarted = false;
+  // SDL takes the buffer's scale from the pixel ratio the page had when the game started and follows the window's size,
+  // but not a later change of the ratio (a tab left and come back to on another screen, the browser's zoom). A buffer
+  // made at another ratio is drawn into as if it were the old size: the picture sits small in the corner of a black
+  // canvas. So after the start the ratio of the start is kept.
+  var startDpr = 0;
   function sizeCanvas() {
-    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var dpr = startDpr || Math.min(window.devicePixelRatio || 1, 2);
     var st = canvas.style;
     if (document.body.classList.contains('tall') && window.tallAspect) {
       // The tall screen has the shape it was started with; a different window (turning the phone, a split view, the
