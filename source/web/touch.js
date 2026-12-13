@@ -20,13 +20,13 @@
 //  - Every key (a keyboard, the on-screen buttons) is passed on too, so the shortcuts work without keyboard focus.
 //  - The page cannot be pinched, double-tapped or scrolled.
 if (typeof window !== "undefined") (function () {
-  var HOLD_PRESS_MS = 380, TAP_PX = 14, SWIPE_PX = 48, TAP_MS = 600, SWIPE_MS = 800, HOLD_MS = 110, LEAD_MS = 240;
+  var HOLD_PRESS_MS = 320, TAP_PX = 22, SWIPE_PX = 48, TAP_MS = 600, SWIPE_MS = 800, HOLD_MS = 110, LEAD_MS = 240;
   function onBar(y) { // the game's buttons sit in bars at the top and the bottom (fractions of the canvas)
     var tall = document.body.classList.contains("tall");
     return y < (tall ? 0.08 : 0.15) || y > (tall ? 0.94 : 0.85);
   }
   var SAMPLE_MS = 90; // how far back a lifted finger's speed is read
-  var PINCH_PX = 30, TILT_PX = 34, SCROLL_FRICTION = 0.9, SCROLL_STOP = 0.012, SCROLL_GAIN = 0.5; // the game keeps a speed of its own after the lift: the finger gives it less
+  var PINCH_PX = 80, TILT_PX = 34, SCROLL_FRICTION = 0.9, SCROLL_STOP = 0.012, SCROLL_GAIN = 0.5; // the game keeps a speed of its own after the lift: the finger gives it less
 
   function mod() { return typeof Module !== "undefined" ? Module : null; }
   function call(name) {
@@ -59,7 +59,7 @@ if (typeof window !== "undefined") (function () {
   // Several presses in a row (a long pinch): one after the other, each long enough for the game to see it.
   var queue = [], queueTimer = 0;
   function pulses(code, n) {
-    for (var i = 0; i < n && queue.length < 12; i++) { queue.push(code); }
+    for (var i = 0; i < n && queue.length < 4; i++) { queue.push(code); }
     if (queueTimer) { return; }
     (function next() {
       if (!queue.length) { queueTimer = 0; return; }
