@@ -47,7 +47,6 @@
   #status.done { display: none; }
   /* the room the tall screen may use: the window inside the safe area (the canvas is fitted into it) */
   :root { --strip: 0px; }
-  body.tall { --strip: 48px; } /* the tall screen starts under a strip of its own for the page's two buttons */
   #area { position: fixed; left: 0; width: 100vw; top: calc(env(safe-area-inset-top, 0px) + var(--strip)); visibility: hidden; pointer-events: none;
     height: calc(100vh - env(safe-area-inset-top, 0px) - var(--strip) - env(safe-area-inset-bottom, 0px));
     height: calc(100dvh - env(safe-area-inset-top, 0px) - var(--strip) - env(safe-area-inset-bottom, 0px)); }
@@ -67,7 +66,10 @@
      (args-forecastchannel.js adds body.tall), so the canvas is the whole screen inside the safe area
      and the game's own buttons are used; only the Full button is added. */
   body.tall #canvas { top: calc(env(safe-area-inset-top, 0px) + var(--strip)); height: calc(100dvh - env(safe-area-inset-top, 0px) - var(--strip) - env(safe-area-inset-bottom, 0px)); }
-  body.tall #tools { opacity: .85; }
+  /* The page's two buttons sit over the corner of the tall screen: small and faint, so the game's own bar shows through. */
+  body.tall #tools { opacity: .3; top: calc(env(safe-area-inset-top, 0px) + 2px); right: 4px; gap: 4px; }
+  body.tall #tools button { min-width: 34px; min-height: 34px; border-radius: 17px; }
+  body.tall #tools:active, body.tall #tools:focus-within { opacity: .9; }
 
   @media (orientation: portrait) and (max-width: 900px) {
     :root { --head: calc(48px + env(safe-area-inset-top, 0px)); --pic: 56.25vw; }

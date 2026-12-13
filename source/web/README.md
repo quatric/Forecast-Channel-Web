@@ -155,7 +155,8 @@ tells the game through exported functions in `src/pc/sdk/vi.cpp` (`pc_set_touch`
 - **Lifting a finger on the globe** lets A go at once; the game's own spin carries the globe on.
 - **Pinching** with two fingers presses plus or minus (text size); moving both fingers up or down over the globe presses the
   tilt buttons.
-- On a tall (portrait) screen the buttons for the sound and the full screen sit in a black strip above the picture; turning
+- On a tall (portrait) screen the buttons for the sound and the full screen are small and faint in the top right corner, over the
+  game's own bar (there is no black strip above the picture); turning
   the phone reloads the page so the other layout (tall or wide) is picked.
 - **Two fingers**: hold one on the globe (that is A) and turn a second around it; clockwise turns the globe clockwise.
   The game reads it as the remote's twist and turns the globe past 30 degrees of it. On a keyboard hold A on the globe

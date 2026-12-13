@@ -29,7 +29,7 @@
 EM_JS(int, pc_web_get, (const char* url, unsigned char** out, unsigned* outSize), {
     try {
         var x = new XMLHttpRequest();
-        x.open('GET', UTF8ToString(url), false);
+        x.open('GET', UTF8ToString(url) + '?_=' + Date.now(), false); // a new address each time: no cache keeps an old file
         x.responseType = 'arraybuffer';
         x.setRequestHeader('Cache-Control', 'no-cache'); // never a copy the browser kept: the files are replaced every hour
         x.send();
