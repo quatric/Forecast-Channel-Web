@@ -172,7 +172,7 @@ void CityLabel::Project(GlobeView* view, s32 zoomLevel) {
     f32 left = -50.0f;
     f32 right = 50.0f + GetScreenWidth();
     f32 top = -50.0f;
-    f32 bottom = 506.0f;
+    f32 bottom = 50.0f + (f32)GetScreenHeight(); // a tall screen shows labels all the way down
     if (mPos.x >= left && mPos.x <= right && mPos.y >= top && mPos.y <= bottom && facing < 0.0f) {
         // How far the city is behind the point the camera looks at
         f32 dist = nw4r::math::FSqrt(nw4r::math::VEC3DistSq(camera, (nw4r::math::VEC3*)&mWorldPos));

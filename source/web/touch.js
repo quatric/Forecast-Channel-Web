@@ -16,6 +16,7 @@
 //  - A finger held still for a moment holds A on a bar (its button repeats) and the remote's 1 button elsewhere; dragging on
 //    from there with 1 down selects the article text it passes over.
 //  - A second finger turned around the first twists the globe (the remote's twist; Q and E do it on a keyboard).
+//  - A swipe along the slide show's speed dots presses the remote's 1 (to the left, more dots) and 2 (to the right).
 //  - Every key (a keyboard, the on-screen buttons) is passed on too, so the shortcuts work without keyboard focus.
 //  - The page cannot be pinched, double-tapped or scrolled.
 if (typeof window !== "undefined") (function () {
@@ -25,7 +26,7 @@ if (typeof window !== "undefined") (function () {
     return y < (tall ? 0.08 : 0.15) || y > (tall ? 0.94 : 0.85);
   }
   var SAMPLE_MS = 90; // how far back a lifted finger's speed is read
-  var PINCH_PX = 34, TILT_PX = 34, SCROLL_FRICTION = 0.94, SCROLL_STOP = 0.012;
+  var PINCH_PX = 30, TILT_PX = 34, SCROLL_FRICTION = 0.9, SCROLL_STOP = 0.012, SCROLL_GAIN = 0.5; // the game keeps a speed of its own after the lift: the finger gives it less
 
   function mod() { return typeof Module !== "undefined" ? Module : null; }
   function call(name) {
@@ -55,6 +56,17 @@ if (typeof window !== "undefined") (function () {
   }
   function releaseAll() { Object.keys(held).forEach(function (sc) { call("_pc_set_key", Number(sc), 0); }); held = {}; }
   function pulse(code) { key(code, true); setTimeout(function () { key(code, false); }, HOLD_MS); }
+  // Several presses in a row (a long pinch): one after the other, each long enough for the game to see it.
+  var queue = [], queueTimer = 0;
+  function pulses(code, n) {
+    for (var i = 0; i < n && queue.length < 12; i++) { queue.push(code); }
+    if (queueTimer) { return; }
+    (function next() {
+      if (!queue.length) { queueTimer = 0; return; }
+      pulse(queue.shift());
+      queueTimer = setTimeout(next, HOLD_MS + 70);
+    })();
+  }
 
   // --- fingers ----------------------------------------------------------------------------------------------------
   var canvas = null, finger = null, base = null;
@@ -90,13 +102,20 @@ if (typeof window !== "undefined") (function () {
         d = finger ? (finger.cy - g.last) / g.h : 0;
         if (finger) { g.last = finger.cy; }
         g.v = 0.5 * g.v + 0.5 * d / dt;
+        d *= SCROLL_GAIN;
       } else {
         g.v *= Math.pow(SCROLL_FRICTION, dt / 16);
         if (Math.abs(g.v * g.h) < SCROLL_STOP) { stopScroll(); return; }
-        d = g.v * dt;
+        d = g.v * dt * SCROLL_GAIN;
       }
       call("_pc_set_scroll", d || 1e-6); // exactly 0 would mean "no finger": the game would scroll by where the pointer is
     }, 16);
+  }
+  function dotsZone() { // [left, top, right, bottom] as fractions of the canvas, or null while the dots are not shown
+    var m = mod();
+    if (!m || typeof m._pc_dots_zone !== "function") { return null; }
+    var z = [m._pc_dots_zone(0), m._pc_dots_zone(1), m._pc_dots_zone(2), m._pc_dots_zone(3)];
+    return z[0] < 0 ? null : z;
   }
   function find(list, id) {
     for (var i = 0; i < list.length; i++) { if (list[i].identifier === id) { return list[i]; } }
@@ -126,6 +145,11 @@ if (typeof window !== "undefined") (function () {
     finger = { id: t.identifier, x0: t.clientX, y0: t.clientY, x: p[0], y: p[1], cx: t.clientX, cy: t.clientY,
                t0: performance.now(), globe: call("_pc_globe_screen") === 1, a: false, timer: 0, samples: [] };
     point(true, p[0], p[1], false);
+    var dz = dotsZone(); // the slide show's speed dots: a swipe along them is the remote's 1 and 2 buttons
+    if (dz && p[0] > dz[0] - 0.06 && p[0] < dz[2] + 0.04 && p[1] > dz[1] - 0.03 && p[1] < dz[3] + 0.03) {
+      finger.mode = "dots";
+      finger.dots = { x: t.clientX, acc: 0, step: Math.max(8, (dz[2] - dz[0]) * canvas.getBoundingClientRect().width / 10) };
+    }
     if (!finger.globe) { // a finger that stays: A is held, so the game's buttons repeat (the arrows page on faster and faster)
       var h = finger;
       h.holdTimer = setTimeout(function () {
@@ -151,11 +175,11 @@ if (typeof window !== "undefined") (function () {
     if (e.touches.length === 2 && pinch) {
       var d = dist(e.touches), my = (e.touches[0].clientY + e.touches[1].clientY) / 2;
       pinch.zoom += d - pinch.d; pinch.tilt += my - pinch.y; pinch.d = d; pinch.y = my;
-      while (pinch.zoom > PINCH_PX) { pinch.zoom -= PINCH_PX; pulse("Equal"); }
-      while (pinch.zoom < -PINCH_PX) { pinch.zoom += PINCH_PX; pulse("Minus"); }
+      var zs = Math.trunc(pinch.zoom / PINCH_PX); // a wider pinch is more steps: one per PINCH_PX of change
+      if (zs) { pinch.zoom -= zs * PINCH_PX; pulses(zs > 0 ? "Equal" : "Minus", Math.abs(zs)); }
       if (call("_pc_globe_screen") === 1) {
-        while (pinch.tilt > TILT_PX) { pinch.tilt -= TILT_PX; pulse("ArrowDown"); }
-        while (pinch.tilt < -TILT_PX) { pinch.tilt += TILT_PX; pulse("ArrowUp"); }
+        var ts = Math.trunc(pinch.tilt / TILT_PX);
+        if (ts) { pinch.tilt -= ts * TILT_PX; pulses(ts > 0 ? "ArrowDown" : "ArrowUp", Math.abs(ts)); }
       }
     }
     if (!finger || finger.multi) { return; }
@@ -167,6 +191,13 @@ if (typeof window !== "undefined") (function () {
     finger.samples.push({ t: now, x: t.clientX, y: t.clientY });
     while (finger.samples.length > 2 && now - finger.samples[0].t > 3 * SAMPLE_MS) { finger.samples.shift(); }
     point(true, p[0], p[1], finger.a || (finger.hold && !finger.sel));
+    if (finger.dots) { // along the speed dots: to the left is more dots (the 1 button), to the right fewer (the 2 button)
+      var dd = finger.dots;
+      dd.acc += t.clientX - dd.x; dd.x = t.clientX;
+      var n = Math.trunc(dd.acc / dd.step);
+      if (n) { dd.acc -= n * dd.step; pulses(n < 0 ? "Digit1" : "Digit2", Math.abs(n)); }
+      return;
+    }
     if (finger.hold) { return; } // a held press: the finger drags on with A down (the game selects the text it passes over)
     if (!finger.globe && !finger.mode && Math.hypot(finger.cx - finger.x0, finger.cy - finger.y0) > TAP_PX) {
       clearTimeout(finger.holdTimer);
@@ -182,6 +213,7 @@ if (typeof window !== "undefined") (function () {
     finger = null;
     clearTimeout(f.timer);
     clearTimeout(f.holdTimer);
+    if (f.dots) { point(false, f.x, f.y, false); return; }
     if (f.hold) { if (f.sel) { key("Digit1", false); } point(false, f.x, f.y, false); return; } // the held press ends
     var dx = f.cx - f.x0, dy = f.cy - f.y0, ms = performance.now() - f.t0;
     if (f.a) { // the globe: A goes up with the finger still on the last spot, and the game's own spin carries on from there

@@ -149,6 +149,8 @@ tells the game through exported functions in `src/pc/sdk/vi.cpp` (`pc_set_touch`
   the pointer (`pc_set_scroll`, `PointerScroll.cpp`, `DragScroll.cpp`; the Forecast Channel marks its list with
   `PCVIMarkList()`, `pc_list_screen`): it follows the finger and coasts on after the lift. A swipe sideways presses the control pad's right or left (the next or
   previous article); a swipe up or down on the Forecast Channel presses down or up.
+- **A swipe along the slide show's speed dots** presses the remote's 1 (to the left, more dots) or 2 (to the right, fewer); `pc_dots_zone` tells the page where they are.
+- **Pinching** gives one text-size step for every 30 px the fingers move apart or together, each as a separate press.
 - **Holding a finger still** (about 0.4 s) on a bar holds A, so the game's buttons repeat while it rests (the arrow buttons);
   on the page it holds the remote's 1 button, and dragging on from there underlines the article text (the game's own
   selection, `MainScreen::StartDrag`).

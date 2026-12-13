@@ -58,6 +58,10 @@ WeatherOther::~WeatherOther() {
     mLayout = NULL;
 }
 
+// The UV index panel hangs to the right of the middle (the sun and the glasses take the room on its left): the panel and
+// its texts move left a little, so the whole thing sits in the middle of the screen.
+#define UV_SHIFT_X 22.0f
+
 void WeatherOther::SetupJP(void* arc) {
     char layoutName[0x100] = "life_nJP.brlyt";
     f32 centerX = 0.5f * GetScreenWidth();
@@ -163,6 +167,7 @@ void WeatherOther::Setup(void* arc) {
         box->mShadowColor.a = gColorDarkGray.a;
     }
 
+    for (s32 i = 0; i < 2; i++) { mBoxes[i].mX -= UV_SHIFT_X; }
     mHasData = &WeatherOther::HasData;
 }
 
@@ -231,8 +236,9 @@ void WeatherOther::SetPosition(const Vec2& pos, const f32& scale, const bool& vi
     mLayout->Calc();
     mNoServiceLayout->Calc();
     nw4r::math::VEC3 trans(mPos.x, mPos.y, 0.0f);
-    PSMTXTrans(gModelMtx, trans.x, trans.y, trans.z);
+    PSMTXTrans(gModelMtx, trans.x - (gLanguage == 0 ? 0.0f : UV_SHIFT_X), trans.y, trans.z);
     mLayout->SetViewMtx(gModelMtx);
+    PSMTXTrans(gModelMtx, trans.x, trans.y, trans.z);
     mNoServiceLayout->SetViewMtx(gModelMtx);
 }
 
