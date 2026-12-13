@@ -168,6 +168,9 @@ void WeatherOther::Setup(void* arc) {
     }
 
     for (s32 i = 0; i < 2; i++) { mBoxes[i].mX -= UV_SHIFT_X; }
+    // On a tall screen the two texts landed below their panels: lift them back into the boxes (measured; 0 on the 4:3 screen).
+    mBoxes[0].mY -= 0.209f * 0.5f * (f32)(gScreenHeight - SCREEN_HEIGHT);
+    mBoxes[1].mY -= 0.179f * 0.5f * (f32)(gScreenHeight - SCREEN_HEIGHT);
     mHasData = &WeatherOther::HasData;
 }
 
