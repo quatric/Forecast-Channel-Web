@@ -129,7 +129,7 @@
   var statusBox = document.getElementById('status');
   var Module = {
     canvas: canvas,
-    preRun: [function () { gameStarted = true; startDpr = Math.min(window.devicePixelRatio || 1, 2); }],
+    preRun: [function () { gameStarted = true; }],
     print: function (text) { console.log(text); },
     printErr: function (text) { console.error(text); },
     setStatus: function (text) {
@@ -148,13 +148,8 @@
   // the device pixel ratio is capped at 2 to keep the GPU load reasonable.
   var area = document.getElementById('area');
   var gameStarted = false;
-  // SDL takes the buffer's scale from the pixel ratio the page had when the game started and follows the window's size,
-  // but not a later change of the ratio (a tab left and come back to on another screen, the browser's zoom). A buffer
-  // made at another ratio is drawn into as if it were the old size: the picture sits small in the corner of a black
-  // canvas. So after the start the ratio of the start is kept.
-  var startDpr = 0;
   function sizeCanvas() {
-    var dpr = startDpr || Math.min(window.devicePixelRatio || 1, 2);
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
     var st = canvas.style;
     if (document.body.classList.contains('tall') && window.tallAspect) {
       // The tall screen has the shape it was started with; a different window (turning the phone, a split view, the
@@ -164,9 +159,12 @@
       st.width = w + 'px'; st.height = h + 'px';
       st.left = (a.left + (a.width - w) / 2) + 'px'; st.top = (a.top + (a.height - h) / 2) + 'px';
     }
-    // SDL sets the buffer of the tall screen when the game starts and draws into it as it is: a buffer changed behind its
-    // back (a window resized after the start) leaves the picture in a corner. Only the CSS size follows the window.
-    if (gameStarted && document.body.classList.contains('tall')) { return; }
+    // Once the game runs, the buffer is SDL's: it sets it to the canvas's CSS size when the window changes and takes that
+    // size (not the size times the device pixel ratio) as the window's. A buffer made here at another size (a screen
+    // with 125 to 200 % scaling, a zoomed-out page) is drawn into as if it were SDL's: the picture sits small in a
+    // corner, or too big and cut off, whenever the page was left and came back to. So after the start only the CSS size
+    // (above, for the tall screen) follows the window.
+    if (gameStarted) { return; }
     var box = canvas.getBoundingClientRect();
     var bw = Math.max(1, Math.round(box.width * dpr));
     var bh = Math.max(1, Math.round(box.height * dpr));
