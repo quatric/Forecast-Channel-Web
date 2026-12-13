@@ -46,9 +46,9 @@ it on a public website.
 
 * The canvas follows the screen (device pixel ratio capped at 2).
 * Touch is the pointer: a tap is the A button of the Wii Remote.
-* The on-screen pad (shown on touch screens) sends the keys the game uses: the
-  arrows, A (Enter), B (X), HOME (Escape), News: Slides (S), Globe (G), Yes (Y),
-  No (N); Forecast: + (=) and − (-).
+* There is no on-screen pad (Back, Home and the like, which also showed on the loading screens): the game's own buttons,
+  taps and gestures do it all. A keyboard still sends the keys: the arrows, A (Enter), B (X), HOME (Escape), News:
+  Slides (S), Globe (G), Yes (Y), No (N); Forecast: + (=) and − (-).
 * The "Full" button goes full screen (and asks for landscape where allowed).
 * In portrait the page asks you to turn the phone sideways.
 

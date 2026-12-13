@@ -47,6 +47,12 @@ BOOL CheckForecastData(void* forecast, u32 forecastSize, s32* forecastResult, vo
     s32 err = 0;
     s32 shortErr = 0;
     u32 now = GetCurrentMinutes();
+#ifdef __EMSCRIPTEN__
+    // The mirror serves its one file for every hour until it builds the next one, a few minutes into the hour; by then
+    // the file's closing time has just passed and the game would show FORE000006. A file less than two hours past its
+    // closing time is still the weather of this hour, so it is used.
+    now -= 120;
+#endif
     OSCalendarTime time;
 
     if (forecast != NULL) {

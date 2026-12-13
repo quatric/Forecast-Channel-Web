@@ -31,6 +31,7 @@ EM_JS(int, pc_web_get, (const char* url, unsigned char** out, unsigned* outSize)
         var x = new XMLHttpRequest();
         x.open('GET', UTF8ToString(url), false);
         x.responseType = 'arraybuffer';
+        x.setRequestHeader('Cache-Control', 'no-cache'); // never a copy the browser kept: the files are replaced every hour
         x.send();
         if (x.status === 200) {
             var bytes = new Uint8Array(x.response);
