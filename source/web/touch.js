@@ -10,8 +10,10 @@
 //    or the right presses its right or left (the next or the previous article).
 //  - In the News Channel a finger that drags up or down scrolls the list or the article with it (B is held and the
 //    game takes the finger's movement, pc_set_scroll), and lifting it lets the page coast on and slow down.
-//  - Two fingers: moving them apart or together presses plus or minus (the text size, the globe's zoom), moving them
-//    up or down on the globe presses the control pad's up or down (its angle).
+//  - Two fingers: moving them apart or together presses plus or minus (the text size, the globe's zoom), one press for
+//    each 1.3x change of the distance between them; moving them up or down on the globe presses the control pad's up or
+//    down (its angle), one press for each few millimetres. Only one of the two is done per touch (the clearer movement
+//    wins), so a pinch does not tilt the globe and a slide does not zoom it.
 //  - Lifting a finger on the globe lets A go at once, so the game's own spin carries the globe on from the last movement.
 //  - A finger held still for a moment holds A on a bar (its button repeats) and the remote's 1 button elsewhere; dragging on
 //    from there with 1 down selects the article text it passes over.
@@ -26,7 +28,13 @@ if (typeof window !== "undefined") (function () {
     return y < (tall ? 0.08 : 0.15) || y > (tall ? 0.94 : 0.85);
   }
   var SAMPLE_MS = 90; // how far back a lifted finger's speed is read
-  var PINCH_PX = 80, TILT_PX = 34, SCROLL_FRICTION = 0.9, SCROLL_STOP = 0.012, SCROLL_GAIN = 0.5; // the game keeps a speed of its own after the lift: the finger gives it less
+  var SCROLL_FRICTION = 0.9, SCROLL_STOP = 0.012, SCROLL_GAIN = 0.5; // the game keeps a speed of its own after the lift: the finger gives it less
+  // Two fingers on the globe. The game's zoom and tilt are levels (one per press), and the zoom levels are spaced about
+  // 1.5x apart in distance, so the pinch is read as a ratio: one level each time the fingers' distance changes by
+  // ZOOM_RATIO, whatever the size of the screen or of the hand. A slide is read against the canvas: one tilt level
+  // each TILT_FRAC of its height (clamped to TILT_MIN..TILT_MAX px). The fingers do one thing at a time: the first
+  // LOCK_PX of movement choose between a pinch and a slide, and the other is left out until they lift.
+  var ZOOM_RATIO = 1.3, TILT_FRAC = 0.045, TILT_MIN = 24, TILT_MAX = 48, LOCK_PX = 16;
 
   function mod() { return typeof Module !== "undefined" ? Module : null; }
   function call(name) {
@@ -58,7 +66,10 @@ if (typeof window !== "undefined") (function () {
   function pulse(code) { key(code, true); setTimeout(function () { key(code, false); }, HOLD_MS); }
   // Several presses in a row (a long pinch): one after the other, each long enough for the game to see it.
   var queue = [], queueTimer = 0;
+  var OPPOSITE = { Equal: "Minus", Minus: "Equal", ArrowUp: "ArrowDown", ArrowDown: "ArrowUp" };
   function pulses(code, n) {
+    var back = OPPOSITE[code]; // the fingers turned round: the steps not yet pressed the other way are not wanted any more
+    if (back) { queue = queue.filter(function (c) { return c !== back; }); }
     for (var i = 0; i < n && queue.length < 4; i++) { queue.push(code); }
     if (queueTimer) { return; }
     (function next() {
@@ -126,13 +137,31 @@ if (typeof window !== "undefined") (function () {
   }
 
   function dist(touches) { return Math.hypot(touches[1].clientX - touches[0].clientX, touches[1].clientY - touches[0].clientY); }
-  var pinch = null; // two fingers: the last distance and middle, and what has not yet made a key press
+  var pinch = null; // two fingers: where they started, what they have chosen to do, and the spot the last key press was made at
+  function tiltPx() { return Math.max(TILT_MIN, Math.min(TILT_MAX, canvas.getBoundingClientRect().height * TILT_FRAC)); }
+  function twoFingers(touches) {
+    var d = dist(touches), my = (touches[0].clientY + touches[1].clientY) / 2;
+    if (!pinch.lock) {
+      var spread = Math.abs(d - pinch.d0), slide = Math.abs(my - pinch.y0);
+      if (Math.max(spread, slide) < LOCK_PX) { return; }
+      // A slide up or down is the globe's angle; the page has no use for one, so there it is left out.
+      pinch.lock = spread >= slide ? "zoom" : call("_pc_globe_screen") === 1 ? "tilt" : "none";
+    }
+    if (pinch.lock === "zoom") {
+      var zs = Math.trunc(Math.log(d / pinch.d) / Math.log(ZOOM_RATIO));
+      if (zs) { pinch.d *= Math.pow(ZOOM_RATIO, zs); pulses(zs > 0 ? "Equal" : "Minus", Math.abs(zs)); }
+    } else if (pinch.lock === "tilt") {
+      var step = tiltPx(), ts = Math.trunc((my - pinch.y) / step);
+      if (ts) { pinch.y += ts * step; pulses(ts > 0 ? "ArrowDown" : "ArrowUp", Math.abs(ts)); }
+    }
+  }
   function start(e) {
     e.preventDefault();
     stopScroll();
     if (e.touches.length === 2) {
       base = angle(e.touches);
-      pinch = { d: dist(e.touches), y: (e.touches[0].clientY + e.touches[1].clientY) / 2, zoom: 0, tilt: 0 };
+      var d0 = dist(e.touches), y0 = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      pinch = { d0: d0, y0: y0, d: d0, y: y0, lock: null };
       if (finger) { // the first finger stops pointing: A up, the globe is not dragged any more
         finger.multi = true;
         if (finger.sel) { finger.sel = false; key("Digit1", false); }
@@ -172,16 +201,7 @@ if (typeof window !== "undefined") (function () {
       var turn = angle(e.touches) - base;
       call("_pc_set_twist", turn > 180 ? turn - 360 : turn < -180 ? turn + 360 : turn); // clockwise is positive
     }
-    if (e.touches.length === 2 && pinch) {
-      var d = dist(e.touches), my = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-      pinch.zoom += d - pinch.d; pinch.tilt += my - pinch.y; pinch.d = d; pinch.y = my;
-      var zs = Math.trunc(pinch.zoom / PINCH_PX); // a wider pinch is more steps: one per PINCH_PX of change
-      if (zs) { pinch.zoom -= zs * PINCH_PX; pulses(zs > 0 ? "Equal" : "Minus", Math.abs(zs)); }
-      if (call("_pc_globe_screen") === 1) {
-        var ts = Math.trunc(pinch.tilt / TILT_PX);
-        if (ts) { pinch.tilt -= ts * TILT_PX; pulses(ts > 0 ? "ArrowDown" : "ArrowUp", Math.abs(ts)); }
-      }
-    }
+    if (e.touches.length === 2 && pinch) { twoFingers(e.touches); }
     if (!finger || finger.multi) { return; }
     var t = find(e.touches, finger.id);
     if (!t) { return; }

@@ -150,13 +150,15 @@ tells the game through exported functions in `src/pc/sdk/vi.cpp` (`pc_set_touch`
   `PCVIMarkList()`, `pc_list_screen`): it follows the finger and coasts on after the lift. A swipe sideways presses the control pad's right or left (the next or
   previous article); a swipe up or down on the Forecast Channel presses down or up.
 - **A swipe along the slide show's speed dots** presses the remote's 1 (to the left, more dots) or 2 (to the right, fewer); `pc_dots_zone` tells the page where they are.
-- **Pinching** gives one text-size step for every 30 px the fingers move apart or together, each as a separate press.
+- **Pinching** with two fingers presses plus or minus (text size; the globe's zoom): one press each time the distance between the
+  fingers changes by a factor of 1.3, so it feels the same on any screen. Moving both fingers up or down over the globe presses the
+  tilt buttons, one press for each 4.5% of the canvas's height (24 to 48 px). A touch does only one of the two: the first 16 px of
+  movement decide (the clearer one wins), so a pinch does not tilt the globe and a slide does not zoom it. Turning the fingers
+  round the other way cancels the presses still waiting.
 - **Holding a finger still** (about 0.4 s) on a bar holds A, so the game's buttons repeat while it rests (the arrow buttons);
   on the page it holds the remote's 1 button, and dragging on from there underlines the article text (the game's own
   selection, `MainScreen::StartDrag`).
 - **Lifting a finger on the globe** lets A go at once; the game's own spin carries the globe on.
-- **Pinching** with two fingers presses plus or minus (text size); moving both fingers up or down over the globe presses the
-  tilt buttons.
 - On a tall (portrait) screen the buttons for the sound and the full screen are small and faint in the top right corner, over the
   game's own bar (there is no black strip above the picture); turning
   the phone reloads the page so the other layout (tall or wide) is picked.
