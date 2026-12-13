@@ -45,7 +45,7 @@
      (a little above the middle, not the middle) with the dots under it, on the channel's own background. */
   #status { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
     justify-content: flex-start; gap: 14px; background: #000; color: #ddd; z-index: 2; box-sizing: border-box;
-    font: 16px/1.4 rodin, system-ui, sans-serif; text-align: center; padding: 38dvh 4vw 0; }
+    font: 16px/1.4 rodin, system-ui, sans-serif; text-align: center; padding: 22dvh 4vw 0; }
   body.forecast #status { background: radial-gradient(ellipse at 0% 0%, #35b6f5 0%, rgba(0,0,0,0) 55%), linear-gradient(100deg, #1478d8, #00007c); color: #fff; }
   body.news #status { color: #fff; background:
     radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 55%, rgba(60,60,55,.35) 100%),
@@ -57,8 +57,8 @@
   body.news #status-text::before { content: ""; position: absolute; right: 22px; top: -30px; width: 34px; height: 30px;
     background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 30'%3E%3Cpath fill='%23232323' d='M8 30V19C5 17 4 13 6 9l1-7 4 5c2-1 4-1 6 0l4-5 1 7c2 4 1 8-1 10l-1 3c4 1 7 4 9 7z'/%3E%3Cpath fill='none' stroke='%23232323' stroke-width='2' d='M24 28c6 0 9-3 7-9'/%3E%3C/svg%3E") no-repeat center / contain; }
   #status .dots { display: flex; gap: 14px; margin-top: 18px; height: 30px; align-items: center; }
-  #status .dots i { width: 30px; height: 30px; margin: 0 -2px; opacity: .2; animation: pulse 1.2s infinite;
-    background: radial-gradient(circle, #fffbe0 0%, #ffd966 22%, rgba(255,200,60,.55) 45%, rgba(255,200,60,0) 70%); }
+  #status .dots i { width: 34px; height: 34px; margin: 0; opacity: .25; animation: pulse 1.2s infinite;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-20 -20 40 40'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop offset='0' stop-color='%23fff'/%3E%3Cstop offset='.55' stop-color='%23ffe27a'/%3E%3Cstop offset='1' stop-color='%23ffb300'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cg stroke='%23ffd54a' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M0-19V-13M0 13V19M-19 0H-13M13 0H19M-13.4-13.4l4 4M9.4 9.4l4 4M-13.4 13.4l4-4M9.4-9.4l4-4'/%3E%3C/g%3E%3Ccircle r='9' fill='url(%23g)'/%3E%3C/svg%3E") no-repeat center / contain; }
   body.news #status .dots i { width: 16px; height: 22px; margin: 0 4px; border-radius: 2px; border: 1.5px solid #3a3a3a; background:
     repeating-linear-gradient(#eee 0 2px, #777 2px 3px) padding-box; }
   #status .dots i:nth-child(2) { animation-delay: .2s; } #status .dots i:nth-child(3) { animation-delay: .4s; }
@@ -71,7 +71,7 @@
     height: calc(100vh - env(safe-area-inset-top, 0px) - var(--strip) - env(safe-area-inset-bottom, 0px));
     height: calc(100dvh - env(safe-area-inset-top, 0px) - var(--strip) - env(safe-area-inset-bottom, 0px)); }
   .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-  #status .hint { color: #999; font-size: 14px; }
+  #status .hint { color: #fff; font-size: 14px; }
   /* the two page buttons, side by side in the top right corner (sound is the corner one) */
   #tools { position: fixed; right: 6px; top: calc(env(safe-area-inset-top, 0px) + 4px); z-index: 4;
     display: flex; flex-direction: row; gap: 8px; align-items: center; }
