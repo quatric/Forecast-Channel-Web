@@ -106,7 +106,11 @@ void TlutLoadRegister(u32 data) {
     }
     PCGXTlutSlot& t = gPCGX.tluts[slot];
     if (t.capacity < count) {
-        t.data = static_cast<u8*>(std::realloc(t.data, count * 2));
+        u8* nd = static_cast<u8*>(std::realloc(t.data, count * 2));
+        if (nd == nullptr) {
+            return;
+        }
+        t.data = nd;
         t.capacity = count;
     }
     std::memcpy(t.data, source, count * 2);

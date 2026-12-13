@@ -58,7 +58,11 @@ template <typename T> T* Grow(T* buffer, u32* capacity, u32 count) {
         while (n < count) {
             n *= 2;
         }
-        buffer = static_cast<T*>(std::realloc(buffer, n * sizeof(T)));
+        T* nb = static_cast<T*>(std::realloc(buffer, n * sizeof(T)));
+        if (nb == nullptr) {
+            return buffer;
+        }
+        buffer = nb;
         *capacity = n;
     }
     return buffer;

@@ -36,6 +36,7 @@ EM_JS(int, pc_web_get, (const char* url, unsigned char** out, unsigned* outSize)
         if (x.status === 200) {
             var bytes = new Uint8Array(x.response);
             var p = _malloc(bytes.length ? bytes.length : 1);
+            if (!p) { return 0; }
             HEAPU8.set(bytes, p);
             HEAPU32[out >> 2] = p;
             HEAPU32[outSize >> 2] = bytes.length;

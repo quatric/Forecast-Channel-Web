@@ -192,7 +192,11 @@ void Upload(Entry& e, const PCGXTlutSlot* tlut) {
         u32 w = LevelSize(e.width, level), h = LevelSize(e.height, level);
         u32 bytes = w * h * 4;
         if (bytes > sScratchSize) {
-            sScratch = static_cast<u8*>(std::realloc(sScratch, bytes));
+            u8* ns = static_cast<u8*>(std::realloc(sScratch, bytes));
+            if (ns == nullptr) {
+                return;
+            }
+            sScratch = ns;
             sScratchSize = bytes;
         }
         bool ok = PCGXDecodeTexture(data, e.format, w, h, tlut ? tlut->data : nullptr, e.tlutFormat,

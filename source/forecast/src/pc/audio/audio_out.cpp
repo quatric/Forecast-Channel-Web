@@ -41,6 +41,7 @@
 
 #include <pc/os.h>
 
+#include <atomic>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -99,7 +100,7 @@ bool sHelperDropped;
 const int kHelperTarget = static_cast<int>(kSampleRate * kBytesPerFrame * 24 / 1000);
 
 bool sStarted;
-volatile bool sStop;
+std::atomic<bool> sStop;
 pthread_t sThread;
 
 u64 sBlockCount;
@@ -362,7 +363,7 @@ void OpenDevice() {
 // joined: it may be the caller, or blocked behind the caller in the kernel
 // lock. It stops by itself and the process ends right after the hooks.
 void Shutdown() {
-    sStop = true;
+    sStop.store(true, std::memory_order_release);
     PCAudioFinishDump();
     pthread_mutex_lock(&sOutMutex);
     SDL_AudioStream* stream = sStream;
@@ -413,7 +414,7 @@ f64 FillError() {
 void* ThreadMain(void*) {
     u64 next = NowNS();
 
-    while (!sStop && !PCOSIsExiting()) {
+    while (!sStop.load(std::memory_order_acquire) && !PCOSIsExiting()) {
         u64 now = NowNS();
         if (now < next) {
             SleepUntilNS(next);
@@ -474,7 +475,7 @@ void PCAudioOutStart() {
         return;
     }
     sStarted = true;
-    sStop = false;
+    sStop.store(false, std::memory_order_release);
     OpenDevice();
     PCOSAtExit(Shutdown);
     if (pthread_create(&sThread, NULL, ThreadMain, NULL) != 0) {
@@ -533,12 +534,17 @@ void PCAudioOutWrite(const s16* samples, u32 frames) {
 }
 
 u64 PCAudioGetBlockCount() {
-    return sBlockCount;
+    pthread_mutex_lock(&sOutMutex);
+    u64 count = sBlockCount;
+    pthread_mutex_unlock(&sOutMutex);
+    return count;
 }
 
 const s16* PCAudioGetLastBlock(u32* frames) {
+    pthread_mutex_lock(&sOutMutex);
     if (frames != NULL) {
         *frames = sLastFrames;
     }
+    pthread_mutex_unlock(&sOutMutex);
     return sLastBlock;
 }

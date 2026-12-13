@@ -74,12 +74,14 @@ void InitArena() {
 
 template <typename T>
 T* RoundUpPtr(T* p, u32 align) {
-    return reinterpret_cast<T*>((reinterpret_cast<u32>(p) + align - 1) & ~(align - 1));
+    const std::uintptr_t mask = static_cast<std::uintptr_t>(align) - 1;
+    return reinterpret_cast<T*>((reinterpret_cast<std::uintptr_t>(p) + mask) & ~mask);
 }
 
 template <typename T>
 T* RoundDownPtr(T* p, u32 align) {
-    return reinterpret_cast<T*>(reinterpret_cast<u32>(p) & ~(align - 1));
+    const std::uintptr_t mask = static_cast<std::uintptr_t>(align) - 1;
+    return reinterpret_cast<T*>(reinterpret_cast<std::uintptr_t>(p) & ~mask);
 }
 
 } // namespace

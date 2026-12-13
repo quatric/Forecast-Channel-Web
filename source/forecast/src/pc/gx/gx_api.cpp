@@ -1101,7 +1101,11 @@ void GXLoadTlut(const GXTlutObj* obj, u32 name) {
     }
     PCGXTlutSlot& slot = gPCGX.tluts[name];
     if (slot.capacity < t->numEntries) {
-        slot.data = static_cast<u8*>(std::realloc(slot.data, t->numEntries * 2u));
+        u8* nd = static_cast<u8*>(std::realloc(slot.data, t->numEntries * 2u));
+        if (nd == nullptr) {
+            return;
+        }
+        slot.data = nd;
         slot.capacity = t->numEntries;
     }
     std::memcpy(slot.data, t->data, t->numEntries * 2u);

@@ -218,7 +218,11 @@ void PCGXFifoWrite(const u8* bytes, u32 count) {
         while (capacity < f.used + count) {
             capacity *= 2;
         }
-        f.data = static_cast<u8*>(std::realloc(f.data, capacity));
+        u8* nd = static_cast<u8*>(std::realloc(f.data, capacity));
+        if (nd == nullptr) {
+            return;
+        }
+        f.data = nd;
         f.capacity = capacity;
     }
     std::memcpy(f.data + f.used, bytes, count);

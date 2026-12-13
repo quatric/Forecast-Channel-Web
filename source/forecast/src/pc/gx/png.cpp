@@ -58,6 +58,9 @@ bool PCWritePNG(const char* path, const u8* rgba, u32 width, u32 height) {
     u32 rowSize = 1 + width * 3;
     u32 rawSize = rowSize * height;
     u8* raw = static_cast<u8*>(std::malloc(rawSize));
+    if (raw == nullptr) {
+        return false;
+    }
     for (u32 y = 0; y < height; y++) {
         u8* row = raw + y * rowSize;
         row[0] = 0;
@@ -73,6 +76,10 @@ bool PCWritePNG(const char* path, const u8* rgba, u32 width, u32 height) {
     u32 blocks = (rawSize + 65534) / 65535;
     u32 zSize = 2 + rawSize + blocks * 5 + 4;
     u8* z = static_cast<u8*>(std::malloc(zSize));
+    if (z == nullptr) {
+        std::free(raw);
+        return false;
+    }
     u32 n = 0;
     z[n++] = 0x78;
     z[n++] = 0x01;

@@ -883,6 +883,11 @@ Xfb* FindXfb(const void* key, bool create) {
 u8* ReadPixels(GLuint fbo, int fboHeight, int x, int y, int width, int height) {
     u8* pixels = static_cast<u8*>(std::malloc(static_cast<size_t>(width) * height * 4));
     u8* row = static_cast<u8*>(std::malloc(static_cast<size_t>(width) * 4));
+    if (pixels == nullptr || row == nullptr) {
+        std::free(pixels);
+        std::free(row);
+        return nullptr;
+    }
     glBindFramebuffer(GL_READ_FRAMEBUFFER, fbo);
     glPixelStorei(GL_PACK_ALIGNMENT, 1);
     glReadPixels(x, fboHeight - y - height, width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
