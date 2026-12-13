@@ -31,6 +31,9 @@ if [ -z "$NEWS_WAD" ] && [ -z "$FORECAST_WAD" ]; then
     exit 2
 fi
 
+# A failed earlier run leaves its files here, and step 4 copies everything it finds: start clean.
+rm -rf "$BUILD"
+
 echo "== 1/4 WAD contents"
 args=()
 [ -n "$NEWS_WAD" ] && args+=(--news "$NEWS_WAD")
