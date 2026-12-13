@@ -41,9 +41,22 @@
     touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   #canvas { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; height: 100dvh;
     display: block; touch-action: none; outline: none; }
+  /* Until the game draws its own loader the page shows the same one: the message box where the game puts it
+     (a little above the middle, not the middle) with the dots under it, on the channel's own background. */
   #status { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
-    justify-content: center; gap: 12px; background: #000; color: #ddd; z-index: 2;
-    font: 16px/1.4 rodin, system-ui, sans-serif; text-align: center; padding: 24px; }
+    justify-content: flex-start; gap: 14px; background: #000; color: #ddd; z-index: 2; box-sizing: border-box;
+    font: 16px/1.4 rodin, system-ui, sans-serif; text-align: center; padding: 38dvh 4vw 0; }
+  body.forecast #status { background: linear-gradient(100deg, #1f9fe0, #00007a); color: #fff; }
+  body.news #status { background: #b9bab3; color: #fff; }
+  #status-text { box-sizing: border-box; width: 100%; max-width: 560px; padding: 26px 16px; border-radius: 10px;
+    background: rgba(0, 20, 70, .45); }
+  body.news #status-text { background: rgba(70, 82, 68, .9); }
+  #status .dots { display: flex; gap: 14px; margin-top: 10px; }
+  #status .dots i { width: 14px; height: 14px; border-radius: 50%; background: #ffd75a; opacity: .15; animation: pulse 1.2s infinite; }
+  body.news #status .dots i { background: #3c3c3c; border-radius: 3px; }
+  #status .dots i:nth-child(2) { animation-delay: .2s; } #status .dots i:nth-child(3) { animation-delay: .4s; }
+  #status .dots i:nth-child(4) { animation-delay: .6s; } #status .dots i:nth-child(5) { animation-delay: .8s; }
+  @keyframes pulse { 0%, 100% { opacity: .15; } 30% { opacity: 1; } }
   #status.done { display: none; }
   /* the room the tall screen may use: the window inside the safe area (the canvas is fitted into it) */
   :root { --strip: 0px; }
@@ -83,7 +96,7 @@
 <!--SEO_BODY-->
 <div id="area" aria-hidden="true"></div>
 <canvas id="canvas" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas>
-<div id="status"><div id="status-text">Loading…</div><div class="hint">Tap the screen to start the sound.</div></div>
+<div id="status"><div id="status-text">Loading…</div><div class="dots"><i></i><i></i><i></i><i></i><i></i></div><div class="hint">Tap the screen to start the sound.</div></div>
 <div id="tools">
   <button id="fs" type="button" aria-label="Full screen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   <button id="snd" type="button" aria-label="Sound" aria-pressed="true">&#9834;</button>
