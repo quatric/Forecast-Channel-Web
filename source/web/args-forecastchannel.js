@@ -18,7 +18,6 @@ Module["preRun"] = (Module["preRun"] || []).concat([function () {
     var tallHeight = Math.min(2000, Math.round(608 * box.height / box.width / 2) * 2);
     ENV["FORECASTCHANNEL_PORTRAIT_HEIGHT"] = String(tallHeight);
     window.tallAspect = 608 / tallHeight; // the shell keeps the canvas this shape
-    ENV["FORECASTCHANNEL_TOP_INSET"] = String(Math.round(54 * 608 / box.width)); // room under the music button (54 css px)
   }
 }]);
 if (typeof document !== "undefined") { // pre-js also runs in the pthread workers
