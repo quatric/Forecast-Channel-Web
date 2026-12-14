@@ -10,10 +10,16 @@
 // When is a block due? Every 3 ms on the host's monotonic clock, one at a
 // time: nw4r::snd's sound thread gets one message per audio frame through a
 // queue of four, and counts its sequence ticks and fades in frames, so frames
-// must be spread evenly like the console's interrupts and never come in
-// bursts. If the thread is late by more than a few frames (the process was
-// stopped, the machine is overloaded) the missed frames are skipped, not
-// replayed.
+// must be spread evenly like the console's interrupts and not come in
+// bursts. A sleep can end much later than asked: on Windows a thread wakes on
+// the system timer's tick (about 15.6 ms, five blocks) unless the process has
+// asked for a finer one, and a browser's worker threads cannot ask. The
+// blocks that were missed are then made one after the other, with a short
+// pause between them so that the sound thread, whose queue holds four
+// messages, keeps up; dropping them instead leaves gaps in the sound and
+// plays it slow and broken. Only a thread that is late by far more than a
+// tick (the process was stopped, the machine is overloaded) skips what it
+// missed.
 //
 // With a device there are two clocks, the host's and the sound card's, and
 // they never agree exactly. The amount of audio waiting in the SDL stream
@@ -74,8 +80,11 @@ const u32 kBytesPerFrame = 4;
 const int kMinQueueTarget = static_cast<int>(kSampleRate * kBytesPerFrame * 48 / 1000);
 // How far the block period follows the stream's fill level.
 const f64 kMaxRateCorrection = 0.01;
-// More than this many periods late: skip instead of catching up.
-const u64 kMaxLatePeriods = 4;
+// More than this many periods late (40 = 120 ms): skip instead of catching up.
+// It must be well above the timer tick of the slowest host (15.6 ms, or 5 periods).
+const u64 kMaxLatePeriods = 40;
+// The pause between two blocks that are made to catch up.
+const u64 kCatchUpSpacingNS = 300000;
 const u32 kMaxBlockFrames = 0x8000 / 4;
 
 bool sMute;
@@ -118,6 +127,13 @@ void SleepUntilNS(u64 time) {
     ts.tv_sec = static_cast<time_t>(time / 1000000000ull);
     ts.tv_nsec = static_cast<long>(time % 1000000000ull);
     clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &ts, NULL);
+}
+
+// A pause far shorter than a timer tick: a sleep would last the whole tick.
+void SpinNS(u64 duration) {
+    const u64 until = NowNS() + duration;
+    while (NowNS() < until) {
+    }
 }
 
 // --- WAV file ------------------------------------------------------------------
@@ -301,6 +317,7 @@ void OpenDevice() {
     // frames, about 21 ms, by default). If the main thread is busy for longer than one buffer the sound breaks up, which
     // it does on Windows in Firefox and Chromium; 2048 frames (about 43 ms) gives it twice as long. The queue target
     // below follows the device's buffer, so the delay grows only by that much.
+    // (The break-up that remained was the block clock of the game's audio thread: see ThreadMain.)
     SDL_SetHint(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES, "2048");
 #endif
     if (why == NULL) {
@@ -435,6 +452,12 @@ void* ThreadMain(void*) {
             next = now;
         }
         next += static_cast<u64>(period * (1.0 + kMaxRateCorrection * FillError()));
+
+        // Still behind after this block (the sleep ended late): the next one is made
+        // right away, but not in the same instant.
+        if (NowNS() >= next) {
+            SpinNS(kCatchUpSpacingNS);
+        }
     }
     return NULL;
 }
