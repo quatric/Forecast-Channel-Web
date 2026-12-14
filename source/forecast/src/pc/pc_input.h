@@ -14,8 +14,9 @@
 // PC enhancements add to it (<pc/enhance.h>; docs/pc_port.md, "Enhancements:
 // mouse wheel and keyboard"):
 //   mouse-scroll    wheel = +Control Pad up/down, one short press per notch;
-//                   sideways wheel = left/right; on the globe view, and with
-//                   Ctrl everywhere, the wheel is PLUS/MINUS;
+//                   sideways wheel = left/right; on the globe view a mouse wheel
+//                   is PLUS/MINUS (a trackpad's scroll stays UP/DOWN: the angle),
+//                   and with Ctrl everywhere the wheel is PLUS/MINUS;
 //                   middle button = B (the game's drag scroll)
 //   keyboard-nav    Page Up / Page Down = three presses of up / down;
 //                   Home / End = presses of up / down until the screen's
@@ -79,7 +80,8 @@ void PCInputFrame();
 // away from the user, `x` > 0 to the right, in notches, fractions allowed.
 // `flipped`: the system reversed the values ("natural scrolling"). `ctrl`:
 // Ctrl is held. Without PC_ENH_MOUSE_SCROLL it does nothing.
-void PCInputWheel(f32 x, f32 y, bool flipped, bool ctrl);
+// `trackpad`: the movement is a trackpad's two-finger scroll rather than a mouse wheel's (PCVIWheelIsTrackpad).
+void PCInputWheel(f32 x, f32 y, bool flipped, bool ctrl, bool trackpad = false);
 
 // For the self-test: pulses that are waiting; back to the initial state (no
 // script, nothing queued, the real retrace count); and a retrace count of the

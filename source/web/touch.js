@@ -20,6 +20,8 @@
 //  - A second finger turned around the first twists the globe (the remote's twist; Q and E do it on a keyboard).
 //  - A swipe along the slide show's speed dots presses the remote's 1 (to the left, more dots) and 2 (to the right).
 //  - Every key (a keyboard, the on-screen buttons) is passed on too, so the shortcuts work without keyboard focus.
+//  - A mouse wheel zooms on the globe (plus or minus) and a trackpad's two-finger scroll tilts it. The game gets both as
+//    one wheel, so the page tells them apart (wheelIsTrackpad) and says which before each event (pc_set_wheel_trackpad).
 //  - The page cannot be pinched, double-tapped or scrolled.
 if (typeof window !== "undefined") (function () {
   var HOLD_PRESS_MS = 320, TAP_PX = 22, SWIPE_PX = 48, TAP_MS = 600, SWIPE_MS = 800, HOLD_MS = 110, LEAD_MS = 240;
@@ -266,6 +268,9 @@ if (typeof window !== "undefined") (function () {
     }
   }
 
+  // A trackpad's two-finger scroll comes in pixels, often in fractions; a mouse wheel turns in whole notches of a few
+  // pixels or more (a line or a page in Firefox). So a fractional step, or a small one, is the trackpad's. Ctrl (a pinch) zooms either way.
+  function wheelIsTrackpad(e) { return e.deltaMode === 0 && (e.deltaY % 1 !== 0 || Math.abs(e.deltaY) < 4); }
   function wire() {
     canvas = document.getElementById("canvas");
     if (!canvas) { return; }
@@ -280,6 +285,7 @@ if (typeof window !== "undefined") (function () {
     document.addEventListener("touchmove", function (e) { if (e.touches.length > 1 || e.scale && e.scale !== 1) { e.preventDefault(); } }, { passive: false });
     document.addEventListener("keydown", function (e) { if (!e.metaKey && !e.ctrlKey) { key(e.code, true); } }, true);
     document.addEventListener("keyup", function (e) { key(e.code, false); }, true);
+    document.addEventListener("wheel", function (e) { call("_pc_set_wheel_trackpad", wheelIsTrackpad(e) ? 1 : 0); }, { capture: true, passive: true });
     window.addEventListener("blur", releaseAll);
   }
   if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", wire); } else { wire(); }

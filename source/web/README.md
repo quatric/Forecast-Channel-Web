@@ -175,6 +175,8 @@ tells the game through exported functions in `src/pc/sdk/vi.cpp` (`pc_set_touch`
 - **Two fingers**: hold one on the globe (that is A) and turn a second around it; clockwise turns the globe clockwise.
   The game reads it as the remote's twist and turns the globe past 30 degrees of it. On a keyboard hold A on the globe
   and hold E (clockwise) or Q (counterclockwise).
+- **Mouse wheel** on the globe zooms (plus or minus); a trackpad's two-finger scroll tilts it as before. `touch.js` tells the two
+  apart from the wheel event (`pc_set_wheel_trackpad`).
 - **Keys** (a keyboard, the on-screen buttons) are passed on too, so the shortcuts work without keyboard focus.
 - The page cannot be pinched, double-tapped to zoom or scrolled.
 - **Sound button** (the note in the corner): the game's `AudioContext` is wrapped (`shell.html`) so its output goes through

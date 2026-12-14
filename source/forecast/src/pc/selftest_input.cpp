@@ -173,6 +173,30 @@ void TestPulses() {
     }
     PCInputReset();
 
+    // On the globe a mouse wheel zooms (PLUS and MINUS); a trackpad's scroll keeps to the angle (UP and DOWN); Ctrl zooms anywhere.
+    struct {
+        f32 y;
+        bool ctrl, trackpad;
+        u32 button;
+    } kGlobe[] = {
+        {1.0f, false, false, WPAD_BUTTON_PLUS},  {-1.0f, false, false, WPAD_BUTTON_MINUS},
+        {1.0f, false, true, WPAD_BUTTON_UP},     {-1.0f, false, true, WPAD_BUTTON_DOWN},
+        {1.0f, true, true, WPAD_BUTTON_PLUS},
+    };
+    for (const auto& wheel : kGlobe) {
+        PCInputReset();
+        PCNavReset();
+        PCInputTestSetFrame(100);
+        PCNavSetContext(PC_NAV_GLOBE);
+        PCInputWheel(0.0f, wheel.y, false, wheel.ctrl, wheel.trackpad);
+        PCInputFrame();
+        PCPadState pad;
+        PCInputPoll(WPAD_CHAN0, &pad);
+        PC_CHECK(pad.buttons == wheel.button);
+    }
+    PCInputReset();
+    PCNavReset();
+
     // The middle button is B for as long as it is held.
     trace = Run("MOUSE:MIDDLE@5+20", 40);
     PC_CHECK(trace.seen == WPAD_BUTTON_B && Presses(trace, WPAD_BUTTON_B) == 1 && trace.longest == 20);

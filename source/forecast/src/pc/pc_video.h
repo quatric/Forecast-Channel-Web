@@ -46,6 +46,9 @@ bool PCVIGetKey(int scancode);
 f32 PCVIGetTwist();
 // The globe is on the screen this frame (a finger drags it there; anywhere else it points and taps).
 void PCVIMarkGlobe();
+// The last wheel movement came from a trackpad's two-finger scroll (the page tells; false natively): on the globe a
+// mouse wheel zooms and a trackpad's scroll tilts (PCInputWheel).
+bool PCVIWheelIsTrackpad();
 // A list a finger can drag is on the screen this frame; and how far a finger has dragged it (screen heights per frame, 0: none).
 void PCVIMarkList();
 f32 PCVIGetScroll();

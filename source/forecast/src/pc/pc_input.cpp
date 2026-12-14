@@ -450,7 +450,7 @@ bool PCInputSetScript(const char* script) {
     return true;
 }
 
-void PCInputWheel(f32 x, f32 y, bool flipped, bool ctrl) {
+void PCInputWheel(f32 x, f32 y, bool flipped, bool ctrl, bool trackpad) {
     if (!PCEnhanced(PC_ENH_MOUSE_SCROLL)) {
         return;
     }
@@ -463,7 +463,8 @@ void PCInputWheel(f32 x, f32 y, bool flipped, bool ctrl) {
     }
     sWheelFrame = frame;
 
-    if (ctrl || PCNavGetContext() == PC_NAV_GLOBE) {
+    // Ctrl zooms everywhere. On the globe a mouse wheel zooms as well; a trackpad's scroll keeps to the angle, below.
+    if (ctrl || (PCNavGetContext() == PC_NAV_GLOBE && !trackpad)) {
         // Zoom follows the hand: away from the user is closer, whichever way
         // the system scrolls ("flipped": it has reversed the values).
         AddWheel(&sWheelZoom, flipped ? -y : y, WPAD_BUTTON_PLUS, WPAD_BUTTON_MINUS);

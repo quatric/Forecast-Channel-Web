@@ -18,6 +18,10 @@
 #include <cstring>
 #include <wstring.h>
 
+#ifdef TARGET_PC
+#include <pc/nav.h> // the globe reports itself: the mouse wheel zooms here (PCInputWheel)
+#endif
+
 extern nw4r::ut::Font* gSysFont;
 extern nw4r::ut::ResFont* gFutiFont;
 extern nw4r::ut::TextWriterBase<wchar_t> gTextWriter;
@@ -462,6 +466,9 @@ static f32 sBackSpeedY = 0.0f;
 void WeatherAround::CalcActive() {
 #ifdef TARGET_PC
     PCVIMarkGlobe();
+    if (PCNavOn()) {
+        PCNavSetContext(PC_NAV_GLOBE);
+    }
 #endif
     mInputActive = TRUE;
     mCanSelect = TRUE;

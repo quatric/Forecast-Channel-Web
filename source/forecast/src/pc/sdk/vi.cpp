@@ -284,7 +284,7 @@ void PumpEvents() {
             // The input layer decides what a wheel means (pc_input.h); in
             // purist mode it means nothing.
             PCInputWheel(event.wheel.x, event.wheel.y, event.wheel.direction == SDL_MOUSEWHEEL_FLIPPED,
-                         (SDL_GetModState() & SDL_KMOD_CTRL) != 0);
+                         (SDL_GetModState() & SDL_KMOD_CTRL) != 0, PCVIWheelIsTrackpad());
             break;
         default:
             break;
@@ -350,6 +350,7 @@ static std::atomic<unsigned char> sPageKeys[512];  // keys held, by SDL scancode
 static std::atomic<int> sTouchOn;                  // a finger is the pointer
 static std::atomic<int> sTouchA;                   // ... and presses A (the left mouse button)
 static std::atomic<float> sTouchX, sTouchY;        // ... where, as a fraction of the canvas
+static std::atomic<int> sWheelTrackpad;           // 1 while the last wheel movement was a trackpad's (the page says so; web only)
 static std::atomic<u32> sGlobeFrame;               // the last frame the globe was on the screen
 static std::atomic<u32> sListFrame;                // the last frame a draggable list was on the screen
 static std::atomic<float> sPageScroll;             // a finger dragging the list: screen heights moved since the last frame
@@ -409,6 +410,11 @@ u32 PCVIGetMouseButtons() {
 }
 
 #ifdef __EMSCRIPTEN__
+// 1: the last wheel movement came from a trackpad's two-finger scroll, 0: a mouse wheel. Both reach the game as SDL's
+// wheel, so the page's wheel listener (web/touch.js) tells them apart and says so here before each event is read.
+extern "C" EMSCRIPTEN_KEEPALIVE void pc_set_wheel_trackpad(int on) {
+    sWheelTrackpad.store(on, std::memory_order_relaxed);
+}
 extern "C" EMSCRIPTEN_KEEPALIVE void pc_set_twist(float degrees) {
     sPageTwist.store(degrees, std::memory_order_relaxed);
 }
@@ -450,6 +456,13 @@ f32 PCVIGetScroll() {
 #endif
 }
 
+bool PCVIWheelIsTrackpad() {
+#ifdef __EMSCRIPTEN__
+    return sWheelTrackpad.load(std::memory_order_relaxed) != 0;
+#else
+    return false;
+#endif
+}
 void PCVIMarkGlobe() {
 #ifdef __EMSCRIPTEN__
     sGlobeFrame.store(PCVIGetFrameCount(), std::memory_order_relaxed);
