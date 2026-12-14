@@ -33,11 +33,22 @@ GlobeDots::GlobeDots() {
         Mtx rotY;
         Mtx mtx;
 
+#ifdef TARGET_PC
+        // The table is the DOL's bytes: big-endian u16 (as in the News Channel's GlobeDots.cpp). Read as host u16
+        // the angles come out byte-swapped and the stars of the sky land in swirls.
+        const u8* angles = &gGlobeDotPositions[i * 4];
+        u16 lon = static_cast<u16>(angles[0] << 8 | angles[1]);
+#else
         u16 lon = ((const u16*)gGlobeDotPositions)[i*2];
+#endif
         int n = i * 9;
         f32 size = 0.0045f * gGlobeDotSizes[i];
         f32 far = 3.0f * size;
+#ifdef TARGET_PC
+        u16 lat = static_cast<u16>(angles[2] << 8 | angles[3]);
+#else
         u16 lat = ((const u16*)gGlobeDotPositions)[i*2+1];
+#endif
 
         PSMTXRotTrig(rotX, 'x', nw4r::math::SinIdx(lon), nw4r::math::CosIdx(lon));
         PSMTXRotTrig(rotY, 'y', nw4r::math::SinIdx(lat), nw4r::math::CosIdx(lat));
