@@ -60,6 +60,7 @@ done
 echo "== 4/4 page"
 mkdir -p "$OUT"
 cp "$BUILD"/*channel.* "$OUT/"
+cp "$WEB/sentry.js" "$WEB/vendor/sentry.browser.min.js" "$OUT/"
 [ -n "$NEWS_WAD" ] && [ -n "$FORECAST_WAD" ] && cp "$WEB/index.html" "$OUT/index.html"
 rm -rf "$BUILD"
 echo "Built into $OUT. Serve it on your own network: python3 \"$WEB/serve.py\" \"$OUT\" 8080"

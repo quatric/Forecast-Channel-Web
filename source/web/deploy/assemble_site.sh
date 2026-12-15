@@ -6,6 +6,8 @@ site="$1"; build="$2"; out="$3"
 here="$(cd "$(dirname "$0")/.." && pwd)"
 mkdir -p "$out"
 cp "$build/${site}channel".{html,js,wasm,data} "$out/"
+# Error reporting (Sentry): the loader and the SDK file it loads, both from this repo.
+cp "$here/sentry.js" "$here/vendor/sentry.browser.min.js" "$out/"
 for f in robots.txt sitemap.xml llms.txt manifest.webmanifest apple-touch-icon.png icon-192.png icon-512.png \
          og-image.png favicon-32.png favicon.ico; do
     cp "$here/site/$site/$f" "$out/"

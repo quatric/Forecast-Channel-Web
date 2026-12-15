@@ -204,3 +204,15 @@ fills the screen (its camera takes the whole height). The pointer maps to the wh
 0 to 456 lines (`KPADRect`), the fader, the cursor effect and the boot ortho cover the whole screen, and the GX layer takes
 frame heights over 1024 lines (12-bit copy rectangles; the fade texture and MEM2 are larger in the web build).
 No pad is shown (the game's own buttons, taps and swipes do it all).
+
+## Error reporting
+
+The pages report script errors and program aborts to Sentry, so a crash on someone's device does not go unnoticed.
+`sentry.js` loads `vendor/sentry.browser.min.js` (Sentry's browser SDK, kept in this repo so the page needs no third
+party script) and starts it with the DSN from `<meta name="sentry-dsn">` in `site/<site>/head.html`. `build.sh` and
+`deploy/assemble_site.sh` copy both files next to the page.
+
+It is written not to get in the game's way: it is ES5 and feature-tests the browser first (a browser too old for the SDK
+skips it), a missing or blocked SDK file is silent, and nothing it does can throw into the page. It sends nothing when the
+browser sends Do Not Track or Global Privacy Control, no IP address or other personal data (`sendDefaultPii` is off), no
+performance traces, and only errors from this site's own files (not extensions or injected scripts).

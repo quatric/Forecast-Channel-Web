@@ -41,6 +41,7 @@
   })();
 </script>
 <!--SEO_HEAD-->
+<script src="sentry.js" async></script>
 <style>
   @font-face { font-family: rodin; font-weight: 400; font-display: swap; src: url(RodinNTLGPro-DB-Extended.woff2) format("woff2"); }
   @font-face { font-family: rodin; font-weight: 700; font-display: swap; src: url(RodinNTLGPro-B-Extended.woff2) format("woff2"); }
@@ -139,7 +140,8 @@
       document.getElementById('status-text').textContent = text;
       statusBox.classList.toggle('dl', /^(Downloading|Preparing)/i.test(text)); // icons only while something is being fetched, as the channels do
     },
-    monitorRunDependencies: function () {}
+    monitorRunDependencies: function () {},
+    onAbort: function (what) { try { if (window.Sentry) { window.Sentry.captureException(new Error('Program aborted: ' + what)); } } catch (e) {} }
   };
   window.addEventListener('error', function (e) {
     document.getElementById('status-text').textContent = 'The program stopped: ' + e.message;
