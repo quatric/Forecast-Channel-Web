@@ -7,6 +7,7 @@
 Zones come from the system's zone.tab, and the old names (links) from tzdata.zi. Only countries that
 region.js can serve (its NUMBER table) are kept.
 """
+
 import re
 import sys
 from pathlib import Path
@@ -26,11 +27,13 @@ for line in (ZONEINFO / "tzdata.zi").read_text().splitlines():
         if target in zone_cc and alias not in zone_cc:
             zone_cc[alias] = zone_cc[target]
 
+
 def point(text):
     m = re.match(r"([+-])(\d{2})(\d{2})(\d{2})?([+-])(\d{3})(\d{2})(\d{2})?$", text)
     lat = int(m.group(2)) + int(m.group(3)) / 60 + int(m.group(4) or 0) / 3600
     lon = int(m.group(6)) + int(m.group(7)) / 60 + int(m.group(8) or 0) / 3600
     return (-lat if m.group(1) == "-" else lat), (-lon if m.group(5) == "-" else lon)
+
 
 if len(sys.argv) > 1 and sys.argv[1] == "points":
     out = []

@@ -81,8 +81,7 @@ def main() -> None:
         title_id = f"{title_id:016x}"
     if title_id.lower() != EXPECTED_TITLE_ID or title.tmd.title_version != EXPECTED_VERSION:
         sys.exit(
-            f"Unexpected title {title_id} v{title.tmd.title_version}, "
-            f"expected {EXPECTED_TITLE_ID} v{EXPECTED_VERSION}"
+            f"Unexpected title {title_id} v{title.tmd.title_version}, expected {EXPECTED_TITLE_ID} v{EXPECTED_VERSION}"
         )
 
     for index, (path, sha1) in CONTENTS.items():

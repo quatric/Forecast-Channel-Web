@@ -8,6 +8,7 @@ Starts from HEAD's configure.py. Lib blocks that the branch added or changed
 branch added (e.g. new cflags variables) are reported, so they can be applied
 by hand.
 """
+
 import re
 import subprocess
 import sys
@@ -25,7 +26,7 @@ def blocks(s):
         i = s.find(head, i)
         if i < 0:
             break
-        name = s[i + len(head):].split('"')[0]
+        name = s[i + len(head) :].split('"')[0]
         j = s.find("\n    },\n", i) + len("\n    },\n")
         out[name] = s[i:j]
         i = j
@@ -71,7 +72,9 @@ def merge_objects(theirs_block, ours_block, base_block):
 
 
 theirs_rev = sys.argv[1]
-base_rev = subprocess.run(["git", "merge-base", "HEAD", theirs_rev], capture_output=True, text=True, check=True).stdout.strip()
+base_rev = subprocess.run(
+    ["git", "merge-base", "HEAD", theirs_rev], capture_output=True, text=True, check=True
+).stdout.strip()
 ours, theirs, base = show("HEAD"), show(theirs_rev), show(base_rev)
 ob, tb, bb = blocks(ours), blocks(theirs), blocks(base)
 

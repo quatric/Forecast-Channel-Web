@@ -65,14 +65,29 @@ def collect(header):
 def main():
     # The flags of pc/cmake/NewsLibrary.cmake for the game's files.
     flags = [
-        "-std=gnu++17", "-m32", "-fshort-wchar", "-msse2", "-mfpmath=sse",
-        "-idirafter", os.path.join(ROOT, "include"),
-        "-idirafter", os.path.join(ROOT, "build", "HAGE", "include"),
-        "-include", os.path.join(ROOT, "include", "pc", "compat.h"),
-        "-DTARGET_PC=1", "-DNDEBUG=1", "-DVERSION_HAGE",
-        "-DNW4R_MATH_VEC2_NO_DTOR", "-DNW4R_MATH_VEC3_NO_DTOR", "-DNW4R_MATH_MTX34_NO_DTOR",
-        "-DNW4R_UT_COLOR_DEFAULT_WHITE", "-DNW4R_UT_RECT_DEFAULT_ZERO",
-        "-fpermissive", "-fno-access-control", "-fms-extensions", "-w",
+        "-std=gnu++17",
+        "-m32",
+        "-fshort-wchar",
+        "-msse2",
+        "-mfpmath=sse",
+        "-idirafter",
+        os.path.join(ROOT, "include"),
+        "-idirafter",
+        os.path.join(ROOT, "build", "HAGE", "include"),
+        "-include",
+        os.path.join(ROOT, "include", "pc", "compat.h"),
+        "-DTARGET_PC=1",
+        "-DNDEBUG=1",
+        "-DVERSION_HAGE",
+        "-DNW4R_MATH_VEC2_NO_DTOR",
+        "-DNW4R_MATH_VEC3_NO_DTOR",
+        "-DNW4R_MATH_MTX34_NO_DTOR",
+        "-DNW4R_UT_COLOR_DEFAULT_WHITE",
+        "-DNW4R_UT_RECT_DEFAULT_ZERO",
+        "-fpermissive",
+        "-fno-access-control",
+        "-fms-extensions",
+        "-w",
     ]
     total = 0
     bad = 0
@@ -85,11 +100,18 @@ def main():
             if not checks:
                 continue
             rel = os.path.relpath(header, os.path.join(ROOT, "include"))
-            lines = ["#include <cstddef>", "#include <cstdio>", "#include <%s>" % rel, "int main() {", "    int bad = 0;"]
+            lines = [
+                "#include <cstddef>",
+                "#include <cstdio>",
+                "#include <%s>" % rel,
+                "int main() {",
+                "    int bad = 0;",
+            ]
             for cls, member, offset in checks:
                 lines.append(
                     '    if (offsetof(%s, %s) != 0x%X) { bad++; std::printf("%s: %s::%s is at 0x%%X on PC, 0x%X on the Wii\\n",'
-                    " (unsigned)offsetof(%s, %s)); }" % (cls, member, offset, rel, cls, member, offset, cls, member))
+                    " (unsigned)offsetof(%s, %s)); }" % (cls, member, offset, rel, cls, member, offset, cls, member)
+                )
             lines.append("    return bad;\n}")
             src = os.path.join(tmp, "layout_check.cpp")
             exe = os.path.join(tmp, "layout_check")

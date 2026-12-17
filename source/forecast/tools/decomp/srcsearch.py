@@ -26,6 +26,7 @@ Register allocation in MWCC depends on declaration order, statement order and wh
 of a commutative operation is evaluated first, so these edits often fix register swaps.
 Read the result: the search can leave odd but equivalent code (e.g. "(3 & j)").
 """
+
 import json
 import os
 import random
@@ -57,7 +58,7 @@ _cmd = {}
 
 
 def score(src, func):
-    rel = src[len("src/"):].rsplit(".", 1)[0]
+    rel = src[len("src/") :].rsplit(".", 1)[0]
     obj = "build/HAGE/src/" + rel + ".o"
     if obj not in _cmd:
         out = subprocess.run(["ninja", "-t", "commands", obj], capture_output=True, text=True).stdout
@@ -67,8 +68,10 @@ def score(src, func):
         return -1.0
     fd, path = tempfile.mkstemp(suffix=".json")
     os.close(fd)
-    subprocess.run(["build/tools/objdiff-cli", "diff", "-p", ".", "-u", "main/" + rel, "-o", path,
-                    "--format", "json"], capture_output=True)
+    subprocess.run(
+        ["build/tools/objdiff-cli", "diff", "-p", ".", "-u", "main/" + rel, "-o", path, "--format", "json"],
+        capture_output=True,
+    )
     try:
         d = json.load(open(path))
     finally:
@@ -84,8 +87,10 @@ def score(src, func):
     return -1.0
 
 
-ATOM = (r"(?:\(s8\)|\(u8\)|\(s32\)|\(u32\))?\*?[A-Za-z_]\w*(?:\+\+)?(?:\[[^\[\]]+\])*"
-        r"(?:(?:->|\.)\w+(?:\[[^\[\]]+\])*)*|0x[0-9A-Fa-f]+|\d+")
+ATOM = (
+    r"(?:\(s8\)|\(u8\)|\(s32\)|\(u32\))?\*?[A-Za-z_]\w*(?:\+\+)?(?:\[[^\[\]]+\])*"
+    r"(?:(?:->|\.)\w+(?:\[[^\[\]]+\])*)*|0x[0-9A-Fa-f]+|\d+"
+)
 COMM = re.compile(r"\((" + ATOM + r") ([+*|&^]) (" + ATOM + r")\)")
 RHS = re.compile(r"^(\s*\w+(?:\[[^\]]+\])? = )(" + ATOM + r") ([+*|&^]) (" + ATOM + r");$")
 STMT = re.compile(r"^(\s+)(\w+)(?:\[[^\]]+\])? ([-+*/|&^]?=) ([^;{}]*);$")
@@ -193,15 +198,20 @@ def mutate(t):
             m = RHS.match(l)
             if m:
                 cands.append((k, 0, len(l), "%s%s %s %s;" % (m.group(1), m.group(4), m.group(3), m.group(2))))
-        cands = [c for c in cands if "++" not in lines[c[0]][c[1]:c[2]]]
+        cands = [c for c in cands if "++" not in lines[c[0]][c[1] : c[2]]]
         if not cands:
             return None
         k, s, e, r = random.choice(cands)
         lines[k] = lines[k][:s] + r + lines[k][e:]
     elif kind == "move":
-        cands = [k for k in range(1, len(lines) - 1)
-                 if k not in decls and STMT.match(lines[k]) and STMT.match(lines[k + 1])
-                 and independent(lines[k], lines[k + 1])]
+        cands = [
+            k
+            for k in range(1, len(lines) - 1)
+            if k not in decls
+            and STMT.match(lines[k])
+            and STMT.match(lines[k + 1])
+            and independent(lines[k], lines[k + 1])
+        ]
         if not cands:
             return None
         k = random.choice(cands)
@@ -224,13 +234,15 @@ def mutate(t):
 
 def main():
     import argparse
+
     ap = argparse.ArgumentParser(description="Random search over equivalent source edits of one function.")
     ap.add_argument("src")
     ap.add_argument("func")
     ap.add_argument("iterations", nargs="?", type=int, default=300)
     ap.add_argument("--restarts", type=int, default=0)
-    ap.add_argument("--symbol", "--sym", dest="symbol",
-                    help="symbol name to score (C++: the mangled name); default: func")
+    ap.add_argument(
+        "--symbol", "--sym", dest="symbol", help="symbol name to score (C++: the mangled name); default: func"
+    )
     a = ap.parse_args()
     src, func, iters, restarts = a.src, a.func, a.iterations, a.restarts
     # C++: "SourceName=MangledSymbol", e.g. "PitchUp=PitchUp__7FxVoiceFPPl", or --symbol/--sym

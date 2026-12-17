@@ -41,12 +41,13 @@ class Elf:
             self.d = d = f.read()
         if d[:6] != b"\x7fELF\x01\x02":
             raise ValueError("%s: not a big-endian ELF32 file" % path)
-        shoff, = struct.unpack_from(">I", d, 0x20)
+        (shoff,) = struct.unpack_from(">I", d, 0x20)
         shentsize, shnum, shstrndx = struct.unpack_from(">HHH", d, 0x2E)
         self.sections = []
         for i in range(shnum):
             name, typ, flags, addr, off, size, link, info, align, entsize = struct.unpack_from(
-                ">10I", d, shoff + i * shentsize)
+                ">10I", d, shoff + i * shentsize
+            )
             self.sections.append(dict(name=name, type=typ, off=off, size=size, link=link, info=info))
         strs = self.sections[shstrndx]
         for s in self.sections:
@@ -58,8 +59,9 @@ class Elf:
                 strtab = self.sections[s["link"]]
                 for o in range(s["off"], s["off"] + s["size"], 16):
                     name, value, size, info, other, shndx = struct.unpack_from(">IIIBBH", d, o)
-                    self.symbols.append(dict(name=self._str(strtab, name), value=value, size=size,
-                                             type=info & 15, shndx=shndx))
+                    self.symbols.append(
+                        dict(name=self._str(strtab, name), value=value, size=size, type=info & 15, shndx=shndx)
+                    )
         for s in self.sections:
             if s["type"] == SHT_RELA:
                 table = self.relocs.setdefault(s["info"], {})
@@ -69,7 +71,7 @@ class Elf:
 
     def _str(self, strtab, offset):
         start = strtab["off"] + offset
-        return self.d[start:self.d.index(b"\0", start)].decode("latin-1")
+        return self.d[start : self.d.index(b"\0", start)].decode("latin-1")
 
     def functions(self):
         out = {}
@@ -105,7 +107,7 @@ class Elf:
         for offset in range(func["value"], func["value"] + func["size"], 4):
             if offset not in relocs:
                 continue
-            word, = struct.unpack_from(">I", self.d, sec["off"] + offset)
+            (word,) = struct.unpack_from(">I", self.d, sec["off"] + offset)
             op = word >> 26
             if op not in (OP_LFS, OP_LFSU, OP_LFD, OP_LFDU):
                 continue

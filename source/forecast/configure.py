@@ -400,8 +400,8 @@ def Rel(lib_name: str, objects: List[Object]) -> Dict[str, Any]:
     }
 
 
-Matching = True                   # Object matches and should be linked
-NonMatching = False               # Object does not match and should not be linked
+Matching = True  # Object matches and should be linked
+NonMatching = False  # Object does not match and should not be linked
 Equivalent = config.non_matching  # Object should be linked when configured with --non-matching
 
 
@@ -440,7 +440,9 @@ config.libs = [
             Object(Matching, "MSL_C/alloc.c", extra_cflags=["-Cpp_exceptions on", "-ipa file"]),
             Object(Matching, "MSL_C/errno.c", extra_cflags=["-Cpp_exceptions on", "-ipa file"]),
             Object(Matching, "MSL_C/ansi_files.c", extra_cflags=["-Cpp_exceptions on", "-ipa file"]),
-            Object(Matching, "MSL_C/ansi_fp.c", mw_version="GC/3.0a3", extra_cflags=["-Cpp_exceptions on", "-ipa file"]),
+            Object(
+                Matching, "MSL_C/ansi_fp.c", mw_version="GC/3.0a3", extra_cflags=["-Cpp_exceptions on", "-ipa file"]
+            ),
             Object(Matching, "MSL_C/ctype.c", extra_cflags=["-Cpp_exceptions on", "-ipa file"]),
             Object(Matching, "MSL_C/locale.c", extra_cflags=["-Cpp_exceptions on", "-ipa file"]),
             Object(Matching, "MSL_C/arith.c", extra_cflags=["-Cpp_exceptions on", "-ipa file"]),
@@ -539,7 +541,9 @@ config.libs = [
             Object(Matching, "MetroTRK/debugger/embedded/MetroTRK/Os/dolphin/targcont.c"),
             Object(Matching, "MetroTRK/debugger/embedded/MetroTRK/Os/dolphin/target_options.c"),
             Object(Matching, "MetroTRK/debugger/embedded/MetroTRK/Os/dolphin/UDP_Stubs.c"),
-            Object(Matching, "MetroTRK/gamedev/cust_connection/cc/exi2/GCN/EXI2_GDEV_GCN/main.c", extra_cflags=["-sdata 8"]),
+            Object(
+                Matching, "MetroTRK/gamedev/cust_connection/cc/exi2/GCN/EXI2_GDEV_GCN/main.c", extra_cflags=["-sdata 8"]
+            ),
             Object(Matching, "MetroTRK/gamedev/cust_connection/utils/common/CircleBuffer.c"),
             Object(Matching, "MetroTRK/gamedev/cust_connection/utils/gc/MWCriticalSection_gc.c"),
         ],
@@ -1009,7 +1013,12 @@ config.libs = [
         "cflags": cflags_rvl,
         "progress_category": "sdk",
         "objects": [
-            Object(Matching, "revolution/NdevExi2AD/DebuggerDriver.c", mw_version="GC/3.0a3", extra_cflags=["-i src/revolution/NdevExi2AD"]),
+            Object(
+                Matching,
+                "revolution/NdevExi2AD/DebuggerDriver.c",
+                mw_version="GC/3.0a3",
+                extra_cflags=["-i src/revolution/NdevExi2AD"],
+            ),
             Object(Matching, "revolution/NdevExi2AD/exi2.c", extra_cflags=["-i src/revolution/NdevExi2AD"]),
         ],
     },

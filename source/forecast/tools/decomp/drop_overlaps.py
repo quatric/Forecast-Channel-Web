@@ -6,6 +6,7 @@ symbols after one branch has replaced them with real names and sizes.
 
 Usage: tools/decomp/drop_overlaps.py [config/HAGE/symbols.txt]
 """
+
 import re
 import sys
 

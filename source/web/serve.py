@@ -5,6 +5,7 @@
 
 Use it on your own network only: the page contains Nintendo's channel files.
 """
+
 import functools
 import http.server
 import sys
@@ -25,7 +26,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
         for prefix, upstream in PROXIES.items():
             if self.path.startswith(prefix):
-                return self.forward(upstream + self.path[len(prefix):])
+                return self.forward(upstream + self.path[len(prefix) :])
         return super().do_GET()
 
     def forward(self, url):

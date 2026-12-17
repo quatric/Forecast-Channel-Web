@@ -9,6 +9,7 @@ alignment should win.
 
 Usage: tools/decomp/symbols_take_theirs.py <branch> [config/HAGE/symbols.txt]
 """
+
 import re
 import subprocess
 import sys
@@ -31,7 +32,9 @@ def keyed(text):
     return out
 
 
-base_rev = subprocess.run(["git", "merge-base", "HEAD", branch], capture_output=True, text=True, check=True).stdout.strip()
+base_rev = subprocess.run(
+    ["git", "merge-base", "HEAD", branch], capture_output=True, text=True, check=True
+).stdout.strip()
 base, theirs = keyed(show(base_rev)), keyed(show(branch))
 changed = {k: v for k, v in theirs.items() if base.get(k) != v}
 removed = {k for k in base if k not in theirs}

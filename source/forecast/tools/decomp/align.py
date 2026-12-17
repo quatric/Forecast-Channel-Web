@@ -14,8 +14,9 @@ unit, start, end = sys.argv[1], int(sys.argv[2], 16), int(sys.argv[3], 16)
 apply = "--apply" in sys.argv
 
 obj = f"build/HAGE/src/{unit}.o"
-nm = subprocess.run(["build/binutils/powerpc-eabi-nm", "-S", "-n", "--defined-only", obj],
-                    capture_output=True, text=True).stdout
+nm = subprocess.run(
+    ["build/binutils/powerpc-eabi-nm", "-S", "-n", "--defined-only", obj], capture_output=True, text=True
+).stdout
 ours = []
 for l in nm.split("\n"):
     p = l.split()
