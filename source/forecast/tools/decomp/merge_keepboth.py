@@ -6,6 +6,7 @@ config/HAGE/splits.txt and the docs. Don't use it on code.
 
 Usage: tools/decomp/merge_keepboth.py FILE...
 """
+
 import re
 import sys
 

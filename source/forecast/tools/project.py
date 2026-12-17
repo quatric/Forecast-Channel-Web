@@ -37,9 +37,7 @@ from .ninja_syntax import serialize_path
 
 if sys.platform == "cygwin":
     sys.exit(
-        f"Cygwin/MSYS2 is not supported."
-        f"\nPlease use native Windows Python instead."
-        f"\n(Current path: {sys.executable})"
+        f"Cygwin/MSYS2 is not supported.\nPlease use native Windows Python instead.\n(Current path: {sys.executable})"
     )
 
 Library = Dict[str, Any]
@@ -102,9 +100,7 @@ class Object:
         # Validate progress categories
         def check_category(category: str):
             if not any(category == c.id for c in config.progress_categories):
-                sys.exit(
-                    f"Progress category '{category}' missing from config.progress_categories"
-                )
+                sys.exit(f"Progress category '{category}' missing from config.progress_categories")
 
         progress_category = obj.options["progress_category"]
         if isinstance(progress_category, list):
@@ -117,9 +113,7 @@ class Object:
         build_dir = config.out_path()
         obj.src_path = Path(obj.options["src_dir"]) / obj.options["source"]
         if obj.options["asm_dir"] is not None:
-            obj.asm_path = (
-                Path(obj.options["asm_dir"]) / obj.options["source"]
-            ).with_suffix(".s")
+            obj.asm_path = (Path(obj.options["asm_dir"]) / obj.options["source"]).with_suffix(".s")
         base_name = Path(self.name).with_suffix("")
         obj.src_obj_path = build_dir / "src" / f"{base_name}.o"
         obj.asm_obj_path = build_dir / "mod" / f"{base_name}.o"
@@ -139,9 +133,7 @@ class ProjectConfig:
         self.build_dir: Path = Path("build")  # Output build files
         self.src_dir: Path = Path("src")  # C/C++/asm source files
         self.tools_dir: Path = Path("tools")  # Python scripts
-        self.asm_dir: Optional[Path] = Path(
-            "asm"
-        )  # Override incomplete objects (for modding)
+        self.asm_dir: Optional[Path] = Path("asm")  # Override incomplete objects (for modding)
 
         # Tooling
         self.binutils_tag: Optional[str] = None  # Git tag
@@ -167,59 +159,37 @@ class ProjectConfig:
         self.asflags: Optional[List[str]] = None  # Assembler flags
         self.ldflags: Optional[List[str]] = None  # Linker flags
         self.libs: Optional[List[Library]] = None  # List of libraries
-        self.precompiled_headers: Optional[List[PrecompiledHeader]] = (
-            None  # List of precompiled headers
-        )
+        self.precompiled_headers: Optional[List[PrecompiledHeader]] = None  # List of precompiled headers
         self.linker_version: Optional[str] = None  # mwld version
         self.version: Optional[str] = None  # Version name
         self.warn_missing_config: bool = False  # Warn on missing unit configuration
         self.warn_missing_source: bool = False  # Warn on missing source file
         self.rel_strip_partial: bool = True  # Generate PLFs with -strip_partial
-        self.rel_empty_file: Optional[str] = (
-            None  # Object name for generating empty RELs
-        )
-        self.shift_jis = (
-            True  # Convert source files from UTF-8 to Shift JIS automatically
-        )
-        self.reconfig_deps: Optional[List[Path]] = (
-            None  # Additional re-configuration dependency files
-        )
-        self.custom_build_rules: Optional[List[Dict[str, Any]]] = (
-            None  # Custom ninja build rules
-        )
+        self.rel_empty_file: Optional[str] = None  # Object name for generating empty RELs
+        self.shift_jis = True  # Convert source files from UTF-8 to Shift JIS automatically
+        self.reconfig_deps: Optional[List[Path]] = None  # Additional re-configuration dependency files
+        self.custom_build_rules: Optional[List[Dict[str, Any]]] = None  # Custom ninja build rules
         self.custom_build_steps: Optional[Dict[str, List[Dict[str, Any]]]] = (
             None  # Custom build steps, types are ["pre-compile", "post-compile", "post-link", "post-build"]
         )
-        self.generate_compile_commands: bool = (
-            True  # Generate compile_commands.json for clangd
-        )
+        self.generate_compile_commands: bool = True  # Generate compile_commands.json for clangd
         self.extra_clang_flags: List[str] = []  # Extra flags for clangd
-        self.scratch_preset_id: Optional[int] = (
-            None  # Default decomp.me preset ID for scratches
-        )
+        self.scratch_preset_id: Optional[int] = None  # Default decomp.me preset ID for scratches
         self.link_order_callback: Optional[Callable[[int, List[str]], List[str]]] = (
             None  # Callback to add/remove/reorder units within a module
         )
-        self.context_exclude_globs: List[
-            str
-        ] = []  # Globs to exclude from context files
-        self.context_defines: List[
-            str
-        ] = []  # Macros to define at the top of context files
+        self.context_exclude_globs: List[str] = []  # Globs to exclude from context files
+        self.context_defines: List[str] = []  # Macros to define at the top of context files
 
         # Progress output and report.json config
         self.progress = True  # Enable report.json generation and CLI progress output
         self.progress_modules: bool = True  # Include combined "modules" category
-        self.progress_each_module: bool = (
-            False  # Include individual modules, disable for large numbers of modules
-        )
+        self.progress_each_module: bool = False  # Include individual modules, disable for large numbers of modules
         self.progress_categories: List[ProgressCategory] = []  # Additional categories
         self.print_progress_categories: Union[bool, List[str]] = (
             True  # Print additional progress categories in the CLI progress output
         )
-        self.progress_report_args: Optional[List[str]] = (
-            None  # Flags to `objdiff-cli report generate`
-        )
+        self.progress_report_args: Optional[List[str]] = None  # Flags to `objdiff-cli report generate`
 
         # Progress fancy printing
         self.progress_use_fancy: bool = False
@@ -395,9 +365,7 @@ class BuildConfig(BuildConfigModule):
 
 
 # Load decomp-toolkit generated config.json
-def load_build_config(
-    config: ProjectConfig, build_config_path: Path
-) -> Optional[BuildConfig]:
+def load_build_config(config: ProjectConfig, build_config_path: Path) -> Optional[BuildConfig]:
     if not build_config_path.is_file():
         return None
 
@@ -682,9 +650,7 @@ def generate_build_ninja(
     mwcc_pch_sjis_implicit: List[Optional[Path]] = [*mwcc_implicit, sjiswrap]
 
     # MWCC with extab post-processing
-    mwcc_extab_cmd = (
-        f'{CHAIN}{mwcc_cmd} && {dtk} extab clean --padding "$extab_padding" $out $out'
-    )
+    mwcc_extab_cmd = f'{CHAIN}{mwcc_cmd} && {dtk} extab clean --padding "$extab_padding" $out $out'
     mwcc_extab_implicit: List[Optional[Path]] = [*mwcc_implicit, dtk]
     mwcc_sjis_extab_cmd = f'{CHAIN}{mwcc_sjis_cmd} && {dtk} extab clean --padding "$extab_padding" $out $out'
     mwcc_sjis_extab_implicit: List[Optional[Path]] = [*mwcc_sjis_implicit, dtk]
@@ -696,9 +662,7 @@ def generate_build_ninja(
 
     # GNU as
     gnu_as = binutils / f"powerpc-eabi-as{EXE}"
-    gnu_as_cmd = (
-        f"{CHAIN}{gnu_as} $asflags -o $out $in" + f" && {dtk} elf fixup $out $out"
-    )
+    gnu_as_cmd = f"{CHAIN}{gnu_as} $asflags -o $out $in" + f" && {dtk} elf fixup $out $out"
     gnu_as_implicit = [binutils_implicit or gnu_as, dtk]
     # As a workaround for https://github.com/encounter/dtk-template/issues/51
     # include macros.inc directly as an implicit dependency
@@ -862,9 +826,7 @@ def generate_build_ninja(
         )
 
     # Add all build steps needed before we compile (e.g. processing assets)
-    pch_out_names = [
-        get_pch_out_name(config, pch) for pch in config.precompiled_headers or []
-    ]
+    pch_out_names = [get_pch_out_name(config, pch) for pch in config.precompiled_headers or []]
     write_custom_step("pre-compile", extra_inputs=pch_out_names)
 
     ###
@@ -1038,18 +1000,14 @@ def generate_build_ninja(
             if obj.options["shift_jis"] and obj.options["extab_padding"] is not None:
                 build_rule = "mwcc_sjis_extab"
                 build_implcit = mwcc_sjis_extab_implicit
-                variables["extab_padding"] = "".join(
-                    f"{i:02x}" for i in obj.options["extab_padding"]
-                )
+                variables["extab_padding"] = "".join(f"{i:02x}" for i in obj.options["extab_padding"])
             elif obj.options["shift_jis"]:
                 build_rule = "mwcc_sjis"
                 build_implcit = mwcc_sjis_implicit
             elif obj.options["extab_padding"] is not None:
                 build_rule = "mwcc_extab"
                 build_implcit = mwcc_extab_implicit
-                variables["extab_padding"] = "".join(
-                    f"{i:02x}" for i in obj.options["extab_padding"]
-                )
+                variables["extab_padding"] = "".join(f"{i:02x}" for i in obj.options["extab_padding"])
             n.comment(f"{obj.name}: {lib_name} (linked {obj.completed})")
             n.build(
                 outputs=obj.src_obj_path,
@@ -1064,11 +1022,7 @@ def generate_build_ninja(
             if obj.ctx_path is not None:
                 include_dirs = []
                 for flag in all_cflags:
-                    if (
-                        flag.startswith("-i ")
-                        or flag.startswith("-I ")
-                        or flag.startswith("-I+")
-                    ):
+                    if flag.startswith("-i ") or flag.startswith("-I ") or flag.startswith("-I+"):
                         include_dirs.append(flag[3:])
                 includes = " ".join([f"-I {d}" for d in include_dirs])
                 excludes = " ".join([f"-x {d}" for d in config.context_exclude_globs])
@@ -1092,9 +1046,7 @@ def generate_build_ninja(
 
             return obj.src_obj_path
 
-        def asm_build(
-            obj: Object, src_path: Path, obj_path: Optional[Path]
-        ) -> Optional[Path]:
+        def asm_build(obj: Object, src_path: Path, obj_path: Optional[Path]) -> Optional[Path]:
             if obj.options["asflags"] is None:
                 sys.exit("ProjectConfig.asflags missing")
             asflags_str = make_flags_str(obj.options["asflags"])
@@ -1153,11 +1105,7 @@ def generate_build_ninja(
                 link_built_obj = False
 
             # Assembly overrides
-            if (
-                not link_built_obj
-                and obj.asm_path is not None
-                and obj.asm_path.exists()
-            ):
+            if not link_built_obj and obj.asm_path is not None and obj.asm_path.exists():
                 check_path_case(obj.asm_path)
                 link_built_obj = True
                 built_obj_path = asm_build(obj, obj.asm_path, obj.asm_obj_path)
@@ -1260,8 +1208,7 @@ def generate_build_ninja(
             # so we need to filter out duplicates
             rels_to_generate = list(
                 filter(
-                    lambda step: step.module_id != 0
-                    and step.name not in generated_rels,
+                    lambda step: step.module_id != 0 and step.name not in generated_rels,
                     link_steps_local,
                 )
             )
@@ -1383,9 +1330,7 @@ def generate_build_ninja(
         report_changes_path = build_path / "report_changes.json"
         changes_fmt = config.tools_dir / "changes_fmt.py"
         regressions_md = build_path / "regressions.md"
-        n.comment(
-            "Create a baseline progress report for later match regression testing"
-        )
+        n.comment("Create a baseline progress report for later match regression testing")
         n.build(
             outputs=report_baseline_path,
             rule="report",
@@ -1632,9 +1577,7 @@ def generate_objdiff_config(
         "Wii/1.7": "mwcc_43_213",
     }
 
-    def add_unit(
-        build_obj: BuildConfigUnit, module_name: str, progress_categories: List[str]
-    ) -> None:
+    def add_unit(build_obj: BuildConfigUnit, module_name: str, progress_categories: List[str]) -> None:
         obj_path, obj_name = build_obj["object"], build_obj["name"]
         base_object = Path(obj_name).with_suffix("")
         name = str(Path(module_name) / base_object).replace(os.sep, "/")
@@ -1678,9 +1621,7 @@ def generate_objdiff_config(
                 and not flag.startswith("-I-")
             )
 
-        all_cflags = list(
-            filter(keep_flag, obj.options["cflags"] + obj.options["extra_cflags"])
-        )
+        all_cflags = list(filter(keep_flag, obj.options["cflags"] + obj.options["extra_cflags"]))
         reverse_fn_order = False
         for flag in all_cflags:
             if not flag.startswith("-inline "):
@@ -1876,11 +1817,7 @@ def generate_compile_commands(
             return
 
         # Skip unresolved objects
-        if (
-            obj.src_path is None
-            or obj.src_obj_path is None
-            or not file_is_c_cpp(obj.src_path)
-        ):
+        if obj.src_path is None or obj.src_obj_path is None or not file_is_c_cpp(obj.src_path):
             return
 
         # Gather cflags for source file
@@ -1888,9 +1825,7 @@ def generate_compile_commands(
 
         def append_cflags(flags: Iterable[str]) -> None:
             # Match a flag against either a set of concrete flags, or a set of prefixes.
-            def flag_match(
-                flag: str, concrete: Set[str], prefixes: Tuple[str, ...]
-            ) -> bool:
+            def flag_match(flag: str, concrete: Set[str], prefixes: Tuple[str, ...]) -> bool:
                 if flag in concrete:
                     return True
 
@@ -2048,15 +1983,12 @@ def calculate_progress(config: ProjectConfig) -> None:
         progress_print(
             f"    Code: {matched_code} / {total_code} bytes ({matched_functions} / {total_functions} functions)"
         )
-        progress_print(
-            f"    Data: {matched_data} / {total_data} bytes ({matched_data_percent:.2f}%)"
-        )
+        progress_print(f"    Data: {matched_data} / {total_data} bytes ({matched_data_percent:.2f}%)")
 
     print_category("All", report_data["measures"])
     for category in report_data.get("categories", []):
         if config.print_progress_categories is True or (
-            isinstance(config.print_progress_categories, list)
-            and category["id"] in config.print_progress_categories
+            isinstance(config.print_progress_categories, list) and category["id"] in config.print_progress_categories
         ):
             print_category(category["name"], category["measures"])
 

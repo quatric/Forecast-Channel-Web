@@ -8,6 +8,7 @@ served or not, so that a position over a neighbour is that neighbour's and not t
 outer rings only, at 0.01 degree, each as the first point and then steps, in base 36; countries are written
 smallest area first so that an enclave (Lesotho) wins over what surrounds it.
 """
+
 import json
 import sys
 

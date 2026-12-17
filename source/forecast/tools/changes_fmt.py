@@ -97,9 +97,7 @@ def generate_changes_markdown(changes: list[Change], description: str) -> str:
     name_max_len = 100
 
     out_lines.append("<details>")
-    out_lines.append(
-        f"<summary>Detected {len(changes)} {description} compared to the base:</summary>"
-    )
+    out_lines.append(f"<summary>Detected {len(changes)} {description} compared to the base:</summary>")
     out_lines.append("")  # Must include a blank line before a table
     out_lines.append("| Name | Type | Before | After |")
     out_lines.append("| ---- | ---- | ------ | ----- |")
@@ -112,9 +110,7 @@ def generate_changes_markdown(changes: list[Change], description: str) -> str:
                 name = name[: name_max_len - len("...")] + "..."
             name = f"`{name}`"  # Surround with backticks
         key = key.replace("_", " ").capitalize()
-        out_lines.append(
-            f"| {name} | {key} | {format_float(from_value)}% | {format_float(to_value)}% |"
-        )
+        out_lines.append(f"| {name} | {key} | {format_float(from_value)}% | {format_float(to_value)}% |")
 
     out_lines.append("</details>")
 

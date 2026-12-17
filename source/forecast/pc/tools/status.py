@@ -65,8 +65,7 @@ def load_commands():
             if arg in ("-c", "-MD", "-MMD"):
                 continue
             cleaned.append(arg)
-        cleaned += ["-fsyntax-only", "-fmax-errors=20", "-fdiagnostics-color=never",
-                    "-fno-diagnostics-show-caret"]
+        cleaned += ["-fsyntax-only", "-fmax-errors=20", "-fdiagnostics-color=never", "-fno-diagnostics-show-caret"]
         out.append((match.group(1), Path(entry["file"]), cleaned, entry["directory"]))
     return sorted(out, key=lambda e: (e[0], str(e[1])))
 
@@ -96,18 +95,27 @@ def categorize(message: str) -> str:
     """Rough kind of a first error, for the --categories table."""
     msg = message.split(": ", 1)[1] if ": " in message else message
     rules = [
-        (r"expected .\(. before|expected string-literal or constexpr in parentheses|\basm\b",
-         "inline asm / asm function (needs a C version under TARGET_PC)"),
+        (
+            r"expected .\(. before|expected string-literal or constexpr in parentheses|\basm\b",
+            "inline asm / asm function (needs a C version under TARGET_PC)",
+        ),
         (r"jump to case label|crosses initialization", "jump over an initialisation (switch case needs braces)"),
         (r"No such file or directory", "missing header"),
         (r"lvalue required", "cast used as lvalue"),
-        (r"cannot be overloaded|redeclared|redefinition|conflicting declaration|ambiguating|conflicts with",
-         "conflicting declaration (often u32 vs unsigned int)"),
-        (r"cannot convert|invalid conversion|no matching function|could not convert|invalid cast|"
-         r"invalid .static_cast.|invalid initialization", "type conversion CodeWarrior accepts"),
+        (
+            r"cannot be overloaded|redeclared|redefinition|conflicting declaration|ambiguating|conflicts with",
+            "conflicting declaration (often u32 vs unsigned int)",
+        ),
+        (
+            r"cannot convert|invalid conversion|no matching function|could not convert|invalid cast|"
+            r"invalid .static_cast.|invalid initialization",
+            "type conversion CodeWarrior accepts",
+        ),
         (r"not usable in a constant expression|is not a constant expression", "constant expression"),
-        (r"was not declared in this scope|has not been declared|not a member of|does not name a type",
-         "undeclared name"),
+        (
+            r"was not declared in this scope|has not been declared|not a member of|does not name a type",
+            "undeclared name",
+        ),
         (r"changes meaning", "name changes meaning"),
         (r"template|dependent|typename", "template / dependent name"),
         (r"expected", "syntax"),
@@ -179,7 +187,8 @@ def main() -> None:
     source_dirs = {
         name: REPO / directory
         for name, directory in re.findall(
-            r"news_library\((\w+)\s+DIR\s+(\S+)\)", (REPO / "pc" / "CMakeLists.txt").read_text())
+            r"news_library\((\w+)\s+DIR\s+(\S+)\)", (REPO / "pc" / "CMakeLists.txt").read_text()
+        )
     }
 
     totals = defaultdict(lambda: [0, 0])
@@ -214,11 +223,21 @@ def main() -> None:
             print(f"  {n:>4}  {name}")
 
     if args.json:
-        args.json.write_text(json.dumps([
-            {"library": lib, "file": str(path.relative_to(REPO)), "ok": ok,
-             "first_error": first, "errors": count}
-            for lib, path, ok, first, count, _ in results
-        ], indent=1))
+        args.json.write_text(
+            json.dumps(
+                [
+                    {
+                        "library": lib,
+                        "file": str(path.relative_to(REPO)),
+                        "ok": ok,
+                        "first_error": first,
+                        "errors": count,
+                    }
+                    for lib, path, ok, first, count, _ in results
+                ],
+                indent=1,
+            )
+        )
 
     if args.update_ported:
         update_ported(results, source_dirs)

@@ -36,14 +36,25 @@ def run(args):
     shutil.rmtree(SHOTS, ignore_errors=True)
     os.makedirs(os.path.join(SHOTS, "nand"))
     cmd = [
-        args.binary, "--boot", "--purist", "--no-window", "--mute",
-        "--aspect", args.aspect,
-        "--nand-dir", os.path.join(SHOTS, "nand"),
-        "--date", args.date,
-        "--frames", str(max(FRAMES) + 20),
-        "--input", INPUT,
-        "--screenshot", ",".join(str(f) for f in FRAMES),
-        "--screenshot-dir", SHOTS,
+        args.binary,
+        "--boot",
+        "--purist",
+        "--no-window",
+        "--mute",
+        "--aspect",
+        args.aspect,
+        "--nand-dir",
+        os.path.join(SHOTS, "nand"),
+        "--date",
+        args.date,
+        "--frames",
+        str(max(FRAMES) + 20),
+        "--input",
+        INPUT,
+        "--screenshot",
+        ",".join(str(f) for f in FRAMES),
+        "--screenshot-dir",
+        SHOTS,
     ]
     # Without --news-dir the game must not find the default news directory.
     cmd += ["--news-dir", args.news_dir if args.news_dir else os.path.join(SHOTS, "no-news")]
@@ -85,7 +96,11 @@ def main():
         sys.exit("the baseline was recorded with other options; record again")
     different = [frame for frame in hashes if baseline["frames"].get(frame) != hashes[frame]]
     if different:
-        print("purist mode changed: frames " + ", ".join(different) + f" differ (pictures in {os.path.relpath(SHOTS, ROOT)})")
+        print(
+            "purist mode changed: frames "
+            + ", ".join(different)
+            + f" differ (pictures in {os.path.relpath(SHOTS, ROOT)})"
+        )
         return 1
     print(f"purist mode unchanged: {len(hashes)} frames identical to the baseline")
     return 0

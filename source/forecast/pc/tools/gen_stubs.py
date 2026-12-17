@@ -37,10 +37,8 @@ FLOAT_TYPES = r"(?:f32|f64|float|double)"
 
 def link_undefined() -> list:
     """Link newschannel_nostubs and return the undefined symbols."""
-    subprocess.run(["cmake", "-S", str(REPO / "pc"), "-B", str(BUILD), "-G", "Ninja"],
-                   check=True, capture_output=True)
-    result = subprocess.run(["ninja", "-C", str(BUILD), "newschannel_nostubs"],
-                            capture_output=True, text=True)
+    subprocess.run(["cmake", "-S", str(REPO / "pc"), "-B", str(BUILD), "-G", "Ninja"], check=True, capture_output=True)
+    result = subprocess.run(["ninja", "-C", str(BUILD), "newschannel_nostubs"], capture_output=True, text=True)
     output = result.stdout + result.stderr
     symbols = sorted(set(UNDEF_RE.findall(output)))
     if result.returncode != 0 and not symbols:
@@ -91,7 +89,7 @@ def load_headers() -> dict:
         if rel.parts[0] in ("pc", "MetroTRK"):
             continue
         if rel.parts[0] == "revolution" and len(rel.parts) > 1:
-            group = Path(rel.parts[1]).stem.upper()     # revolution/gx/GXVert.h -> GX
+            group = Path(rel.parts[1]).stem.upper()  # revolution/gx/GXVert.h -> GX
         elif rel.parts[0] == "nw4r" and len(rel.parts) > 1:
             group = "nw4r::" + Path(rel.parts[1]).stem  # nw4r/ut/... -> nw4r::ut
         elif rel.parts[0] == "news":
@@ -119,8 +117,13 @@ def classify(symbols: list):
         mangled = symbol.startswith("_Z")
 
         if mangled and text.startswith(("vtable for ", "typeinfo for ", "typeinfo name for ", "VTT for ")):
-            problems.append((symbol, f"{text}: the class's first out-of-line virtual function is not "
-                                     "compiled (add its file to pc/ported, or define the function)"))
+            problems.append(
+                (
+                    symbol,
+                    f"{text}: the class's first out-of-line virtual function is not "
+                    "compiled (add its file to pc/ported, or define the function)",
+                )
+            )
             continue
 
         if mangled and "(" not in text:
@@ -162,7 +165,9 @@ def classify(symbols: list):
         for name, body in sorted(headers.items(), key=lambda kv: (not kv[0].isupper(), kv[0])):
             if not decl.search(body):
                 continue
-            if group is None or (not mangled and symbol.upper().startswith(name) and not symbol.upper().startswith(group)):
+            if group is None or (
+                not mangled and symbol.upper().startswith(name) and not symbol.upper().startswith(group)
+            ):
                 group = name  # prefer the library the name is prefixed with (OSLockMutex -> OS)
             if float_decl.search(body):
                 returns_float = True

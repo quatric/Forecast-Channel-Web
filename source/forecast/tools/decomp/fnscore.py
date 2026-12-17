@@ -14,7 +14,9 @@ As a module:
     disasm(os.path.join(s.dir, "NewsArticle.o"), s.sym)   # the candidate's instructions
 Run ninja once first: the original object comes from build/HAGE/obj.
 """
+
 import os, re, subprocess, sys, hashlib, tempfile
+
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SCR = os.path.join(tempfile.gettempdir(), "fnscore-%d" % os.getuid())
 OBJDUMP = ROOT + "/build/binutils/powerpc-eabi-objdump"
@@ -31,7 +33,7 @@ def disasm(obj, sym):
         if m:
             if on:
                 break
-            on = (m.group(2) == sym)
+            on = m.group(2) == sym
             base = int(m.group(1), 16)
             continue
         if not on:
@@ -51,6 +53,7 @@ def disasm(obj, sym):
 
             def rel(mm):
                 return "@%x" % (int(mm.group(1), 16) - base)
+
             ins = re.sub(r"\b([0-9a-f]+) <[^>]+>", rel, ins)
             res.append(ins)
     return res
@@ -60,10 +63,11 @@ class Scorer:
     def __init__(self, src, sym, tag="a"):
         self.src = src
         self.sym = sym
-        rel = src[len("src/"):].rsplit(".", 1)[0]
+        rel = src[len("src/") :].rsplit(".", 1)[0]
         self.rel = rel
-        out = subprocess.run(["ninja", "-t", "commands", "build/HAGE/src/" + rel + ".o"], capture_output=True,
-                             text=True, cwd=ROOT).stdout
+        out = subprocess.run(
+            ["ninja", "-t", "commands", "build/HAGE/src/" + rel + ".o"], capture_output=True, text=True, cwd=ROOT
+        ).stdout
         self.cmd = out.strip().split("\n")[-1].split(" && ")[0]
         self.dir = os.path.join(SCR, "w_" + tag + "_" + os.path.basename(rel))
         os.makedirs(self.dir, exist_ok=True)

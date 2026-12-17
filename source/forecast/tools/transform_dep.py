@@ -52,18 +52,14 @@ def import_d_file(in_file: str) -> str:
                     path = os.path.join("/mnt", path.replace("\\", "/"))
                 else:
                     # use $WINEPREFIX/dosdevices to resolve path
-                    path = os.path.realpath(
-                        os.path.join(winedevices, path.replace("\\", "/"))
-                    )
+                    path = os.path.realpath(os.path.join(winedevices, path.replace("\\", "/")))
                 out_text += "\t" + path + suffix + "\n"
 
     return out_text
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(
-        description="""Transform a .d file from Wine paths to normal paths"""
-    )
+    parser = argparse.ArgumentParser(description="""Transform a .d file from Wine paths to normal paths""")
     parser.add_argument(
         "d_file",
         help="""Dependency file in""",

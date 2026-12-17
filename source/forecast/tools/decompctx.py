@@ -115,9 +115,7 @@ def sanitize_path(path: str) -> str:
 
 
 def main():
-    parser = argparse.ArgumentParser(
-        description="""Create a context file which can be used for decomp.me"""
-    )
+    parser = argparse.ArgumentParser(description="""Create a context file which can be used for decomp.me""")
     parser.add_argument(
         "c_file",
         help="""File from which to create context""",

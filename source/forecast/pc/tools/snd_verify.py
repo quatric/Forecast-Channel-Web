@@ -44,12 +44,13 @@ import wave as wavemod
 
 import numpy as np
 
-FRAME = 96      # samples per audio frame
+FRAME = 96  # samples per audio frame
 RATE = 32000
 EFFECTS = False  # the dump has the game's aux effects in it (reverb): levels are not exact
 
 
 # --- files ---------------------------------------------------------------------------
+
 
 def read_wav(path):
     with wavemod.open(path, "rb") as w:
@@ -65,9 +66,21 @@ def read_waves_list(waves_dir):
             if line.startswith("#") or not line.strip():
                 continue
             p = line.split()
-            w = dict(file=int(p[0]), index=int(p[1]), format=int(p[2]), rate=int(p[3]), samples=int(p[4]),
-                     loop=int(p[5]), loop_start=int(p[6]), channels=int(p[7]), offset=int(p[8]),
-                     bytes=int(p[9]), wav=p[10], archive_offset=int(p[11]), offset2=int(p[12]))
+            w = dict(
+                file=int(p[0]),
+                index=int(p[1]),
+                format=int(p[2]),
+                rate=int(p[3]),
+                samples=int(p[4]),
+                loop=int(p[5]),
+                loop_start=int(p[6]),
+                channels=int(p[7]),
+                offset=int(p[8]),
+                bytes=int(p[9]),
+                wav=p[10],
+                archive_offset=int(p[11]),
+                offset2=int(p[12]),
+            )
             if len(p) >= 35:
                 h = [int(x, 16) for x in p[13:35]]
                 w["coefs"] = [x - 0x10000 if x & 0x8000 else x for x in h[:16]]
@@ -107,13 +120,14 @@ def decode_dsp_adpcm(data, samples, coefs, yn1, yn2):
 VOICE = re.compile(
     r"  voice +(\d+) (adpcm|pcm16|pcm8)( stream)? cur=(\w+) loop=(\w+) end=(\w+)( looped)? src=(\d+)/(\d+) "
     r"ratio=([\d.]+) ve=(\w{4})([+-]\d+) L=(\w+) R=(\w+) S=(\w+) A=(\w+)/(\w+)/(\w+) B=(\w+)/(\w+)/(\w+) "
-    r"C=(\w+)/(\w+)/(\w+) lpf=(\d+) rmt=(\d+)( ENDED)?( BAD-ADDRESS)?")
+    r"C=(\w+)/(\w+)/(\w+) lpf=(\d+) rmt=(\d+)( ENDED)?( BAD-ADDRESS)?"
+)
 START = re.compile(r"\[ax frame (\d+)\] snd start: id (\d+) (\S+) -> (.*) \(player (\w+), retrace (\d+)\)")
 
 
 def read_log(path):
-    frames = {}      # frame -> list of voices
-    starts = []      # (frame, id, label, result, retrace)
+    frames = {}  # frame -> list of voices
+    starts = []  # (frame, id, label, result, retrace)
     current = None
     with open(path, errors="replace") as f:
         for line in f:
@@ -128,12 +142,28 @@ def read_log(path):
             m = VOICE.match(line)
             if m and current is not None:
                 g = m.groups()
-                frames[current].append(dict(
-                    index=int(g[0]), format=g[1], cur=int(g[3], 16), loop=int(g[4], 16), end=int(g[5], 16),
-                    looped=g[6] is not None, src=int(g[7]), coef=int(g[8]), ratio=float(g[9]),
-                    ve=int(g[10], 16), delta=int(g[11]), L=int(g[12], 16), R=int(g[13], 16), S=int(g[14], 16),
-                    aux=[int(x, 16) for x in g[15:24]], lpf=int(g[24]), ended=g[26] is not None,
-                    bad=g[27] is not None))
+                frames[current].append(
+                    dict(
+                        index=int(g[0]),
+                        format=g[1],
+                        cur=int(g[3], 16),
+                        loop=int(g[4], 16),
+                        end=int(g[5], 16),
+                        looped=g[6] is not None,
+                        src=int(g[7]),
+                        coef=int(g[8]),
+                        ratio=float(g[9]),
+                        ve=int(g[10], 16),
+                        delta=int(g[11]),
+                        L=int(g[12], 16),
+                        R=int(g[13], 16),
+                        S=int(g[14], 16),
+                        aux=[int(x, 16) for x in g[15:24]],
+                        lpf=int(g[24]),
+                        ended=g[26] is not None,
+                        bad=g[27] is not None,
+                    )
+                )
                 continue
             m = START.match(line)
             if m:
@@ -142,6 +172,7 @@ def read_log(path):
 
 
 # --- expected output -------------------------------------------------------------------
+
 
 class Bank:
     """The reference waves, and where each one's data is in the DSP's address space.
@@ -228,7 +259,7 @@ class Run:
 
     def __init__(self, wave, start_sample, v, bank):
         self.wave = wave
-        self.read = float(start_sample)   # samples read so far (unrolled over loops)
+        self.read = float(start_sample)  # samples read so far (unrolled over loops)
         self.frac = 0.0
         self.end = bank.sample_of(wave, v, v["end"])
         self.loop_start = bank.sample_of(wave, v, v["loop"]) if v["looped"] else None
@@ -263,7 +294,7 @@ class Run:
         ratio = v["ratio"]
         self.ratios.add(round(ratio, 4))
         self.frames += 1
-        if v["src"] == 2:      # no rate conversion
+        if v["src"] == 2:  # no rate conversion
             samples = self.fetch(self.read + np.arange(FRAME))
             self.read += FRAME
         else:
@@ -296,8 +327,18 @@ def expected_output(frames, first, last, bank, model=False):
     left = np.zeros(count * FRAME)
     right = np.zeros(count * FRAME)
     runs = {}
-    stats = dict(notes=0, unmapped=0, max_error=0, voice_frames=0, aux_frames=0, resync=0, pitches=[], bad=0,
-                 lpf=0, voices_peak=0)
+    stats = dict(
+        notes=0,
+        unmapped=0,
+        max_error=0,
+        voice_frames=0,
+        aux_frames=0,
+        resync=0,
+        pitches=[],
+        bad=0,
+        lpf=0,
+        voices_peak=0,
+    )
     finished = []
     for number in range(first, last + 1):
         voices = frames.get(number, [])
@@ -338,8 +379,8 @@ def expected_output(frames, first, last, bank, model=False):
                 stats["pitches"].append((wave, v["ratio"]))
             l, r = run.frame(v, model)
             at = (number - first) * FRAME
-            left[at:at + FRAME] += l
-            right[at:at + FRAME] += r
+            left[at : at + FRAME] += l
+            right[at : at + FRAME] += r
             if v["ended"]:
                 finished.append(run)
                 del runs[v["index"]]
@@ -359,7 +400,7 @@ def compare(expected, actual, max_lag):
     padded = np.concatenate([np.zeros(max_lag), actual.astype(np.float64), np.zeros(max_lag + n)])
     energy = float(np.dot(expected, expected))
     for lag in range(-max_lag, max_lag + 1):
-        segment = padded[max_lag + lag:max_lag + lag + n]
+        segment = padded[max_lag + lag : max_lag + lag + n]
         dot = float(np.dot(expected, segment))
         if best is None or dot > best[0]:
             best = (dot, lag, float(np.dot(segment, segment)))
@@ -378,6 +419,7 @@ def cents(wave, ratio):
 
 # --- subcommands -----------------------------------------------------------------------
 
+
 def cmd_waves(args):
     waves = read_waves_list(args.waves_dir)
     content = open(args.content, "rb").read()
@@ -390,7 +432,7 @@ def cmd_waves(args):
         if w["format"] != 2 or "coefs" not in w:
             continue
         at = archive + w["archive_offset"]
-        data = content[at:at + w["bytes"]]
+        data = content[at : at + w["bytes"]]
         mine = decode_dsp_adpcm(data, w["samples"], w["coefs"], w["yn1"], w["yn2"])
         rate, theirs = read_wav(w["wav"])
         theirs = theirs[:, 0]
@@ -398,15 +440,27 @@ def cmd_waves(args):
         total_samples += w["samples"]
         if rate != w["rate"] or len(theirs) != len(mine) or np.any(theirs != mine):
             different += 1
-            bad = int(np.argmax(theirs[:len(mine)] != mine[:len(theirs)])) if len(theirs) and len(mine) else -1
+            bad = int(np.argmax(theirs[: len(mine)] != mine[: len(theirs)])) if len(theirs) and len(mine) else -1
             print("wave %d/%d: DIFFERENT (first at sample %d of %d)" % (w["file"], w["index"], bad, w["samples"]))
         elif args.verbose:
             x = mine.astype(np.float64)
-            print("wave %2d/%-3d %5d Hz %7d samples %s peak %5d rms %7.1f dc %6.1f" % (
-                w["file"], w["index"], w["rate"], w["samples"], "loop" if w["loop"] else "    ",
-                np.max(np.abs(mine)), np.sqrt(np.mean(x * x)), np.mean(x)))
-    print("%d DSP-ADPCM waves, %d samples: %d differ between the Python decoder and the mixer's decoder" % (
-        checked, total_samples, different))
+            print(
+                "wave %2d/%-3d %5d Hz %7d samples %s peak %5d rms %7.1f dc %6.1f"
+                % (
+                    w["file"],
+                    w["index"],
+                    w["rate"],
+                    w["samples"],
+                    "loop" if w["loop"] else "    ",
+                    np.max(np.abs(mine)),
+                    np.sqrt(np.mean(x * x)),
+                    np.mean(x),
+                )
+            )
+    print(
+        "%d DSP-ADPCM waves, %d samples: %d differ between the Python decoder and the mixer's decoder"
+        % (checked, total_samples, different)
+    )
     return 1 if different else 0
 
 
@@ -457,17 +511,39 @@ def cmd_stats(args):
         sys.exit("expected a stereo WAV")
     s = wav_stats(data, rate)
     print("%s: %.2f s, %d Hz" % (args.wav, s["seconds"], rate))
-    print("  peak %d, clipped samples %d, DC offset L %.1f R %.1f, RMS L %.1f R %.1f, silent %.1f %%, "
-          "lag-1 autocorrelation %.3f" % (s["peak"], s["clipped"], s["dc"][0], s["dc"][1], s["rms"][0], s["rms"][1],
-                                          100 * s["silence"], s["autocorr1"]))
+    print(
+        "  peak %d, clipped samples %d, DC offset L %.1f R %.1f, RMS L %.1f R %.1f, silent %.1f %%, "
+        "lag-1 autocorrelation %.3f"
+        % (
+            s["peak"],
+            s["clipped"],
+            s["dc"][0],
+            s["dc"][1],
+            s["rms"][0],
+            s["rms"][1],
+            100 * s["silence"],
+            s["autocorr1"],
+        )
+    )
     starts = []
     frame_offset = 0
     if args.ax_log:
         frames, starts = read_log(args.ax_log)
     bursts = find_bursts(data, rate)
     print("  %d bursts (louder than 24, gaps under 150 ms joined):" % len(bursts))
-    print("  %8s %8s %6s %7s %7s %6s %8s  %s" % ("start", "length", "peak", "rmsL", "rmsR", "dc", "dominant",
-                                                 "sound started before it (audio frame, retrace)"))
+    print(
+        "  %8s %8s %6s %7s %7s %6s %8s  %s"
+        % (
+            "start",
+            "length",
+            "peak",
+            "rmsL",
+            "rmsR",
+            "dc",
+            "dominant",
+            "sound started before it (audio frame, retrace)",
+        )
+    )
     for a, b in bursts:
         x = data[a:b].astype(np.float64)
         mono = x.mean(axis=1)
@@ -478,15 +554,31 @@ def cmd_stats(args):
             if before:
                 st = before[-1]
                 label = "%d %s (frame %d = %.2f s, retrace %d)%s" % (
-                    st[1], st[2], st[0], st[0] * FRAME / rate, st[4], "" if st[3] == "ok" else " " + st[3])
-        print("  %7.2fs %7.0fms %6d %7.1f %7.1f %6.1f %6.0fHz  %s" % (
-            a / rate, (b - a) * 1000.0 / rate, np.max(np.abs(x)), np.sqrt(np.mean(x[:, 0] ** 2)),
-            np.sqrt(np.mean(x[:, 1] ** 2)), np.mean(mono), dominant_frequency(mono, rate), label))
+                    st[1],
+                    st[2],
+                    st[0],
+                    st[0] * FRAME / rate,
+                    st[4],
+                    "" if st[3] == "ok" else " " + st[3],
+                )
+        print(
+            "  %7.2fs %7.0fms %6d %7.1f %7.1f %6.1f %6.0fHz  %s"
+            % (
+                a / rate,
+                (b - a) * 1000.0 / rate,
+                np.max(np.abs(x)),
+                np.sqrt(np.mean(x[:, 0] ** 2)),
+                np.sqrt(np.mean(x[:, 1] ** 2)),
+                np.mean(mono),
+                dominant_frequency(mono, rate),
+                label,
+            )
+        )
     if args.rms:
         window = rate // 10
         print("  RMS per 100 ms (left/right), windows that are not silent:")
         for i in range(0, len(data) - window + 1, window):
-            x = data[i:i + window].astype(np.float64)
+            x = data[i : i + window].astype(np.float64)
             l, r = np.sqrt(np.mean(x[:, 0] ** 2)), np.sqrt(np.mean(x[:, 1] ** 2))
             if l > 1 or r > 1:
                 print("    %6.1fs %8.1f %8.1f" % (i / rate, l, r))
@@ -515,25 +607,51 @@ def report_sound(name, expected_l, expected_r, actual, stats, max_lag, verbose, 
         corr_low = min(r[0] for r in low) if low else corr
         gain_low = max(low, key=lambda r: r[0])[1] if low else gain
         strict = stats["aux_frames"] == 0 or not EFFECTS
-        verdict = "ok" if corr >= 0.9 and (not strict or (corr_low >= 0.995 and 0.97 <= gain_low <= 1.03)) \
-            else "CHECK"
+        verdict = "ok" if corr >= 0.9 and (not strict or (corr_low >= 0.995 and 0.97 <= gain_low <= 1.03)) else "CHECK"
     if stats["unmapped"]:
         verdict += " (%d voice frames not in the bank)" % stats["unmapped"]
     if stats["bad"]:
         verdict += " BAD-ADDRESS"
-    print("%-30s %5d %6d %4d %6s %6s %6s %6s %5s %5d %6d %6.1f %5d  %s" % (
-        name, stats["notes"], stats["voice_frames"], stats["voices_peak"],
-        "-" if corr is None else "%.3f" % corr, "-" if gain is None else "%.2f" % gain,
-        "-" if corr is None else "%.3f" % corr_low, "-" if corr is None else "%.2f" % gain_low,
-        "-" if lag is None else "%d" % lag, stats["max_error"], stats["aux_frames"], worst_cents,
-        int(np.max(np.abs(actual))) if len(actual) else 0, verdict))
+    print(
+        "%-30s %5d %6d %4d %6s %6s %6s %6s %5s %5d %6d %6.1f %5d  %s"
+        % (
+            name,
+            stats["notes"],
+            stats["voice_frames"],
+            stats["voices_peak"],
+            "-" if corr is None else "%.3f" % corr,
+            "-" if gain is None else "%.2f" % gain,
+            "-" if corr is None else "%.3f" % corr_low,
+            "-" if corr is None else "%.2f" % gain_low,
+            "-" if lag is None else "%d" % lag,
+            stats["max_error"],
+            stats["aux_frames"],
+            worst_cents,
+            int(np.max(np.abs(actual))) if len(actual) else 0,
+            verdict,
+        )
+    )
     if verbose and pitches:
         print("      notes at semitones (cents off): " + ", ".join("%+d (%+.0f)" % p for p in pitches))
     return verdict.startswith("ok") or verdict.startswith("silent")
 
 
 HEADER = "%-30s %5s %6s %4s %6s %6s %6s %6s %5s %5s %6s %6s %5s  %s" % (
-    "sound", "notes", "v*frm", "poly", "corr", "gain", "corrF", "gainF", "lag", "poserr", "auxfrm", "cents", "peak", "verdict")
+    "sound",
+    "notes",
+    "v*frm",
+    "poly",
+    "corr",
+    "gain",
+    "corrF",
+    "gainF",
+    "lag",
+    "poserr",
+    "auxfrm",
+    "cents",
+    "peak",
+    "verdict",
+)
 LEGEND = """  notes   voices started (one per note and channel)       v*frm   voice frames (3 ms each)
   poly    most voices in one audio frame
   corr    correlation of the output with the output rebuilt from the reference waves (worse channel)
@@ -634,7 +752,7 @@ def cmd_dump(args):
         at = (first + c) * FRAME
         if at < 0:
             continue
-        segment = actual[at:at + len(left)]
+        segment = actual[at : at + len(left)]
         if len(segment) < len(left):
             segment = np.vstack([segment, np.zeros((len(left) - len(segment), 2), dtype=segment.dtype)])
         r = compare(left, segment[:, 0], FRAME // 2)
@@ -643,8 +761,10 @@ def cmd_dump(args):
     if whole is None:
         sys.exit("nothing to compare")
     c = whole[0]
-    print("dump block = audio frame %+d; whole run: correlation %.3f, gain %.2f, lag %d samples" % (
-        -c, whole[1][0], whole[1][1], whole[1][2]))
+    print(
+        "dump block = audio frame %+d; whole run: correlation %.3f, gain %.2f, lag %d samples"
+        % (-c, whole[1][0], whole[1][1], whole[1][2])
+    )
     reference = {}
     if args.render_dir:
         # The same sounds played on the renderer's manual clock: what the
@@ -671,7 +791,7 @@ def cmd_dump(args):
         left, right, stats = expected_output(frames, frame, end, bank)
         model = expected_output(frames, frame, end, bank, True)[:2]
         at = (frame + c) * FRAME
-        segment = actual[max(at, 0):max(at, 0) + len(left)]
+        segment = actual[max(at, 0) : max(at, 0) + len(left)]
         if len(segment) < len(left):
             segment = np.vstack([segment, np.zeros((len(left) - len(segment), 2), dtype=actual.dtype)])
         name = "%3d %s @%.2fs" % (sound, label[:16], frame * FRAME / rate)
@@ -684,10 +804,18 @@ def cmd_dump(args):
         print("note timing against the renderer's manual clock (same sound, same notes expected):")
         print("%-30s %6s %8s  %s" % ("sound", "notes", "found", "largest onset difference"))
         for sound, label, frame, count, missing, worst in timing:
-            print("%-30s %6d %8s  %d audio frames (%d ms)" % (
-                "%3d %s @%.2fs" % (sound, label[:16], frame * FRAME / rate), count,
-                "all" if missing == 0 else ("%d MISSING" % (missing % 1000) if missing >= 1000 else
-                                            "all but the last %d" % missing), worst, worst * 3))
+            print(
+                "%-30s %6d %8s  %d audio frames (%d ms)"
+                % (
+                    "%3d %s @%.2fs" % (sound, label[:16], frame * FRAME / rate),
+                    count,
+                    "all"
+                    if missing == 0
+                    else ("%d MISSING" % (missing % 1000) if missing >= 1000 else "all but the last %d" % missing),
+                    worst,
+                    worst * 3,
+                )
+            )
             if missing >= 1000 or worst > 2:
                 bad += 1
         print("  notes: the renderer's notes of that sound (wave and pitch) that fall into the time the sound")
