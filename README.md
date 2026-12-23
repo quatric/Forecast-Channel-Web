@@ -37,3 +37,7 @@ More in `source/web/README.md` (limits, status, the touch controls, the unfinish
   [wii-news-forecast-pc](https://github.com/TechAlberto/wii-news-forecast-pc) project (CC0 1.0)
 * Live data: WiiLink
 * Wii and the channel artwork are Nintendo's and are not covered by the licence above.
+
+---
+
+More open-source projects from [quatric software](https://quatricsoftware.com/).
