@@ -3,8 +3,8 @@
 // An enhancement is anything that makes the PC build look or behave
 // differently from the channel on a Wii: higher internal resolution, a wider
 // picture, more articles than the console's picture heap holds, different
-// timing, and so on. (Replacing hardware — the window, the mouse as the
-// pointer, host audio — is the port itself, not an enhancement.)
+// timing, and so on. (Replacing hardware - the window, the mouse as the
+// pointer, host audio - is the port itself, not an enhancement.)
 //
 // Rules (docs/pc_port.md, R13):
 //   - Every enhancement has an entry in the table in src/pc/enhance.cpp and is

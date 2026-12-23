@@ -1,4 +1,4 @@
-# Wii Forecast Channel — native PC port source
+# Wii Forecast Channel - native PC port source
 
 This tree contains the Forecast Channel game code from
 [doldecomp/forecast](https://github.com/doldecomp/forecast) on top of the
