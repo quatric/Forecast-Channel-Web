@@ -16,7 +16,7 @@
       var Wrapped = function (options) {
         var context = new Real(options), gain = context.createGain();
         gain.connect(context.destination);
-        Object.defineProperty(context, 'destination', { value: gain });
+        try { Object.defineProperty(context, 'destination', { value: gain }); } catch (e) {}
         list.push({ context: context, gain: gain });
         apply();
         return context;
@@ -24,11 +24,12 @@
       Wrapped.prototype = Real.prototype;
       window.AudioContext = window.webkitAudioContext = Wrapped;
     }
-    function wake() { list.forEach(function (c) { if (c.context.state !== 'running') { c.context.resume(); } }); }
+    function safeCall(promise) { if (promise && typeof promise.catch === 'function') { promise.catch(function () {}); } }
+    function wake() { list.forEach(function (c) { if (c.context.state !== 'running') { safeCall(c.context.resume()); } }); }
     // A screen that turns off freezes the page while the sound card still plays its last buffer (a buzz): silence and
     // suspend every context as the page is hidden, bring them back when it shows again.
     function hush() {
-      list.forEach(function (c) { c.gain.gain.value = 0; if (c.context.state === 'running') { c.context.suspend(); } });
+      list.forEach(function (c) { c.gain.gain.value = 0; if (c.context.state === 'running') { safeCall(c.context.suspend()); } });
     }
     document.addEventListener('visibilitychange', function () { if (document.hidden) { hush(); } else { apply(); wake(); } });
     window.addEventListener('pagehide', hush);
@@ -113,7 +114,7 @@
 <body>
 <!--SEO_BODY-->
 <div id="area" aria-hidden="true"></div>
-<canvas id="canvas" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas>
+<canvas id="canvas" tabindex="-1"></canvas>
 <div id="status"><div id="status-text">Loading…</div><div class="dots"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="hint">Tap the screen to start the sound.</div></div>
 <div id="tools">
   <button id="fs" type="button" aria-label="Full screen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
@@ -130,6 +131,8 @@
   })();
   var canvas = document.getElementById('canvas');
   var statusBox = document.getElementById('status');
+  var statusText = document.getElementById('status-text');
+  canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   var Module = {
     canvas: canvas,
     preRun: [function () { gameStarted = true; }],
@@ -137,14 +140,19 @@
     printErr: function (text) { console.error(text); },
     setStatus: function (text) {
       if (text === '') { statusBox.classList.add('done'); return; }
-      document.getElementById('status-text').textContent = text;
+      if (statusText) { statusText.textContent = text; }
       statusBox.classList.toggle('dl', /^(Downloading|Preparing)/i.test(text)); // icons only while something is being fetched, as the channels do
     },
     monitorRunDependencies: function () {},
-    onAbort: function (what) { try { if (window.Sentry) { window.Sentry.captureException(new Error('Program aborted: ' + what)); } } catch (e) {} }
+    onAbort: function (what) {
+      if (statusText) { statusText.textContent = 'The program stopped: ' + (what || 'aborted'); }
+      statusBox.classList.remove('done', 'dl');
+      try { if (window.Sentry) { window.Sentry.captureException(new Error('Program aborted: ' + what)); } } catch (e) {}
+    }
   };
   window.addEventListener('error', function (e) {
-    document.getElementById('status-text').textContent = 'The program stopped: ' + e.message;
+    if (!e || !e.message) { return; }
+    if (statusText) { statusText.textContent = 'The program stopped: ' + e.message; }
     statusBox.classList.remove('done');
   });
 
@@ -159,6 +167,7 @@
       // The tall screen has the shape it was started with; a different window (turning the phone, a split view, the
       // browser's own bars) only fits it in, with black around it. The page is not started again.
       var a = area.getBoundingClientRect(), w = a.width, h = a.height;
+      if (w <= 0 || h <= 0) { return; }
       if (w / h > window.tallAspect) { w = h * window.tallAspect; } else { h = w / window.tallAspect; }
       st.width = w + 'px'; st.height = h + 'px';
       st.left = (a.left + (a.width - w) / 2) + 'px'; st.top = (a.top + (a.height - h) / 2) + 'px';
@@ -215,7 +224,10 @@
   document.getElementById('fs').addEventListener('click', function () {
     var root = document.documentElement;
     var request = root.requestFullscreen || root.webkitRequestFullscreen;
-    if (request) { request.call(root); }
+    if (request) {
+      var res = request.call(root);
+      if (res && typeof res.catch === 'function') { res.catch(function () {}); }
+    }
     if (screen.orientation && screen.orientation.lock) { screen.orientation.lock('landscape').catch(function () {}); }
   });
 
@@ -226,7 +238,7 @@
   showSound();
   // iOS has no full screen for a page, and an installed app already has none of the browser's bars.
   var iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  var installed = navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+  var installed = navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
   if (iOS || installed) { document.getElementById('fs').hidden = true; }
 
   // Keeps the page from scrolling, zooming or pulling to refresh under a finger.

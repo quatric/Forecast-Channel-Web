@@ -28,12 +28,15 @@
 
 EM_JS(int, pc_web_get, (const char* url, unsigned char** out, unsigned* outSize), {
     try {
+        var u = UTF8ToString(url);
+        var sep = u.indexOf('?') >= 0 ? '&_=' : '?_=';
         var x = new XMLHttpRequest();
-        x.open('GET', UTF8ToString(url) + '?_=' + Date.now(), false); // a new address each time: no cache keeps an old file
+        x.open('GET', u + sep + Date.now(), false); // a new address each time: no cache keeps an old file
         x.responseType = 'arraybuffer';
         x.setRequestHeader('Cache-Control', 'no-cache'); // never a copy the browser kept: the files are replaced every hour
         x.send();
         if (x.status === 200) {
+            if (!x.response) { return 0; }
             var bytes = new Uint8Array(x.response);
             var p = _malloc(bytes.length ? bytes.length : 1);
             if (!p) { return 0; }
@@ -51,9 +54,22 @@ namespace {
 bool WebAvailable(void) { return true; }
 const char* WebDescribe(void) { return "web build: /proxy/forecast/ on this page's server, offline files as fallback"; }
 
+bool IsSafeWebPath(const char* path) {
+    if (path == nullptr || path[0] != '/') {
+        return false;
+    }
+    return std::strstr(path, "..") == nullptr && std::strchr(path, '\\') == nullptr;
+}
+
 int ReadOffline(const char* path, u8** data, u32* size) {
+    if (!IsSafeWebPath(path)) {
+        return PC_NEWS_STATUS_ERROR;
+    }
     char name[512];
-    std::snprintf(name, sizeof(name), "/data/news-local%s", path);
+    int nlen = std::snprintf(name, sizeof(name), "/data/news-local%s", path);
+    if (nlen < 0 || static_cast<size_t>(nlen) >= sizeof(name)) {
+        return PC_NEWS_STATUS_ERROR;
+    }
     std::FILE* f = std::fopen(name, "rb");
     if (f == nullptr) {
         return PC_NEWS_STATUS_UNREACHABLE;
@@ -86,11 +102,14 @@ int WebGet(const char* url, u8** data, u32* size) {
     *size = 0;
     const char* path = std::strstr(url, "://");
     path = path != nullptr ? std::strchr(path + 3, '/') : nullptr;
-    if (path == nullptr) {
+    if (path == nullptr || !IsSafeWebPath(path)) {
         return PC_NEWS_STATUS_ERROR;
     }
     char request[600];
-    std::snprintf(request, sizeof(request), "/proxy/forecast%s", path);
+    int rlen = std::snprintf(request, sizeof(request), "/proxy/forecast%s", path);
+    if (rlen < 0 || static_cast<size_t>(rlen) >= sizeof(request)) {
+        return PC_NEWS_STATUS_ERROR;
+    }
     unsigned char* out = nullptr;
     unsigned outSize = 0;
     int status = pc_web_get(request, &out, &outSize);

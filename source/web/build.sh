@@ -20,9 +20,9 @@ PY="${PYTHON:-python3}"
 
 while [ $# -gt 0 ]; do
     case "$1" in
-        --news) NEWS_WAD="$2"; shift 2 ;;
-        --forecast) FORECAST_WAD="$2"; shift 2 ;;
-        --out) OUT="$2"; shift 2 ;;
+        --news) [ $# -ge 2 ] || { echo "missing value for --news" >&2; exit 2; }; NEWS_WAD="$2"; shift 2 ;;
+        --forecast) [ $# -ge 2 ] || { echo "missing value for --forecast" >&2; exit 2; }; FORECAST_WAD="$2"; shift 2 ;;
+        --out) [ $# -ge 2 ] || { echo "missing value for --out" >&2; exit 2; }; OUT="$2"; shift 2 ;;
         *) echo "unknown option: $1" >&2; exit 2 ;;
     esac
 done
@@ -48,6 +48,10 @@ for program in news forecast; do
     if [ "$program" = news ] && [ -z "$NEWS_WAD" ]; then continue; fi
     if [ "$program" = forecast ] && [ -z "$FORECAST_WAD" ]; then continue; fi
     if [ "$program" = news ]; then target=newschannel; else target=forecastchannel; fi
+    if [ ! -d "$SOURCE/$program/pc" ]; then
+        echo "missing source/$program/pc: this repository does not contain the $program channel" >&2
+        exit 2
+    fi
     echo "== 2/4 $target (configure)"
     emcmake cmake -S "$SOURCE/$program/pc" -B "$BUILD/$program-web" -G Ninja \
         -DCMAKE_BUILD_TYPE=Release -DPC_WEB_DATA="$BUILD/web-data/$program"

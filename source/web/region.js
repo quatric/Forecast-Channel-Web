@@ -270,9 +270,15 @@ if (typeof window !== "undefined") (function () {
   function get(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
   function set(key, value) { try { localStorage.setItem(key, value); } catch (e) { /* storage full or blocked */ } }
   function param(name) {
-    var m = new RegExp("[?&]" + name + "(?:=([^&]*))?(?:&|$)").exec(location.search);
-    if (!m) { return null; }
-    try { return decodeURIComponent(m[1] || ""); } catch (e) { return ""; } // a broken %-escape reads as empty
+    try {
+      var sp = new URLSearchParams(location.search);
+      return sp.has(name) ? sp.get(name) : null;
+    } catch (e) {
+      var escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      var m = new RegExp("[?&]" + escaped + "(?:=([^&]*))?(?:&|$)").exec(location.search);
+      if (!m) { return null; }
+      try { return decodeURIComponent(m[1] || ""); } catch (e2) { return ""; } // a broken %-escape reads as empty
+    }
   }
 
   // The country, language and area for this visit (kept from the first one, so the save file's country matches).
@@ -281,11 +287,19 @@ if (typeof window !== "undefined") (function () {
       ["channel.region", "channel.save.forecast", "channel.save.news"].forEach(function (k) {
         try { localStorage.removeItem(k); } catch (e) { /* blocked */ }
       });
-      if (history.replaceState) { history.replaceState(null, "", location.href.replace(/([?&])reset(=[^&#]*)?&?/, "$1").replace(/[?&](?=#|$)/, "")); }
+      if (history.replaceState) {
+        try {
+          var cleanUrl = new URL(location.href);
+          cleanUrl.searchParams.delete("reset");
+          history.replaceState(null, "", cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+        } catch (e) {
+          history.replaceState(null, "", location.href.replace(/([?&])reset(=[^&#]*)?&?/, "$1").replace(/[?&](?=#|$)/, ""));
+        }
+      }
     }
     var kept = null;
     try { kept = JSON.parse(get("channel.region")); } catch (e) { /* none */ }
-    if (!kept || !(kept.country >= 1 && kept.country <= 254) || !(kept.lang >= 0 && kept.lang <= 6)) { kept = null; }
+    if (!kept || typeof kept !== "object" || !(kept.country >= 1 && kept.country <= 254) || !(kept.lang >= 0 && kept.lang <= 6)) { kept = null; }
     var found = fromBrowser();
     var asked = parseCountry(param("region")) || parseCountry(param("country"));
     // A country asked for in the address is kept for next time. One the page worked out is looked for again on every
@@ -323,9 +337,12 @@ if (typeof window !== "undefined") (function () {
     try { names = FS.readdir(dir); } catch (e) { return out; }
     names.forEach(function (name) {
       if (name === "." || name === "..") { return; }
-      var path = dir + "/" + name, st = FS.stat(path);
-      if (FS.isDir(st.mode)) { saved(path, out); }
-      else if (path.indexOf("/data/noerase/") > 0 && st.size <= 4096) { out[path] = b64(FS.readFile(path)); }
+      var path = dir + "/" + name;
+      try {
+        var st = FS.stat(path);
+        if (FS.isDir(st.mode)) { saved(path, out); }
+        else if (path.indexOf("/data/noerase/") > 0 && st.size <= 4096) { out[path] = b64(FS.readFile(path)); }
+      } catch (e) { /* skip unreadable entry */ }
     });
     return out;
   }
@@ -333,9 +350,14 @@ if (typeof window !== "undefined") (function () {
     var key = "channel.save." + program, last = get(key) || "";
     var files = {};
     try { files = JSON.parse(last) || {}; } catch (e) { /* damaged: start again */ }
+    if (typeof files !== "object" || Array.isArray(files)) { files = {}; }
     Object.keys(files).forEach(function (path) {
-      FS.mkdirTree(path.substring(0, path.lastIndexOf("/")));
-      FS.writeFile(path, unb64(files[path]));
+      if (typeof path !== "string" || path.indexOf(NAND + "/") !== 0 || path.indexOf("..") >= 0) { return; }
+      if (typeof files[path] !== "string") { return; }
+      try {
+        FS.mkdirTree(path.substring(0, path.lastIndexOf("/")));
+        FS.writeFile(path, unb64(files[path]));
+      } catch (e) { /* skip corrupted entry */ }
     });
     function save() {
       var now = JSON.stringify(saved(NAND, {}));
@@ -396,7 +418,9 @@ if (typeof window !== "undefined") (function () {
   window.channelLocate = function (done) {
     if (!navigator.geolocation) { done("This browser cannot tell where it is."); return; }
     navigator.geolocation.getCurrentPosition(function (pos) {
-      var cc = countryAt(pos.coords.latitude, pos.coords.longitude);
+      var lat = pos.coords.latitude, lon = pos.coords.longitude;
+      if (!isFinite(lat) || !isFinite(lon)) { done("The location could not be found."); return; }
+      var cc = countryAt(lat, lon);
       if (!cc || !NUMBER[cc]) { done("The forecast does not cover where you are yet."); return; }
       var name = cc;
       try { name = new Intl.DisplayNames(["en"], { type: "region" }).of(cc) || cc; } catch (e) { /* the code will do */ }

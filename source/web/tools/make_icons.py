@@ -10,13 +10,15 @@ news:     the front cover's green panel cropped to a square for the big icons; t
 """
 
 import argparse, os
-from PIL import Image, ImageFilter
+from PIL import Image
 
 
 def small_icon(path):
     """The sprite trimmed to its picture and made square (transparent), for the favicon sizes."""
     img = Image.open(path).convert("RGBA")
-    img = img.crop(img.getchannel("A").getbbox())
+    bbox = img.getchannel("A").getbbox()
+    if bbox:
+        img = img.crop(bbox)
     side = max(img.size)
     out = Image.new("RGBA", (side, side), (0, 0, 0, 0))
     out.paste(img, ((side - img.width) // 2, (side - img.height) // 2))
@@ -30,7 +32,10 @@ def social(cover, out_path, search, frac=0.6, content=None):
     img = Image.open(cover).convert("RGB")
     x0, y0, x1, y1 = search
     region = img.crop(search).convert("L").point(lambda v: 255 if v > 235 else 0)
-    left, top, right, bottom = region.getbbox()
+    bbox = region.getbbox()
+    if not bbox:
+        raise ValueError(f"no bright title region found in {cover}")
+    left, top, right, bottom = bbox
     left, right, top, bottom = left + x0, right + x0, top + y0, bottom + y0
     if content:  # frame more than the title (the News cover's world map sits under it)
         left, top, right, bottom = content

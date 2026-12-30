@@ -64,7 +64,22 @@ if (typeof window !== "undefined") (function () {
     if (down) { held[sc] = true; } else { delete held[sc]; }
     call("_pc_set_key", sc, down ? 1 : 0);
   }
-  function releaseAll() { Object.keys(held).forEach(function (sc) { call("_pc_set_key", Number(sc), 0); }); held = {}; }
+  function releaseAll() {
+    Object.keys(held).forEach(function (sc) { call("_pc_set_key", Number(sc), 0); });
+    held = {};
+    queue = [];
+    if (queueTimer) { clearTimeout(queueTimer); queueTimer = 0; }
+    stopScroll();
+    if (finger) {
+      clearTimeout(finger.timer);
+      clearTimeout(finger.holdTimer);
+      finger = null;
+      point(false, 0, 0, false);
+    }
+    base = null;
+    pinch = null;
+    call("_pc_set_twist", 0);
+  }
   function pulse(code) { key(code, true); setTimeout(function () { key(code, false); }, HOLD_MS); }
   // Several presses in a row (a long pinch): one after the other, each long enough for the game to see it.
   var queue = [], queueTimer = 0;
@@ -86,7 +101,7 @@ if (typeof window !== "undefined") (function () {
 
   function where(t) {
     var r = canvas.getBoundingClientRect();
-    return [(t.clientX - r.left) / r.width, (t.clientY - r.top) / r.height];
+    return [r.width > 0 ? (t.clientX - r.left) / r.width : 0, r.height > 0 ? (t.clientY - r.top) / r.height : 0];
   }
   function point(on, x, y, a) { call("_pc_set_touch", on ? 1 : 0, x, y, a ? 1 : 0); }
   // A dragged list: the game scrolls by the finger's movement while B is held; after the finger lifts the page coasts.
@@ -150,8 +165,10 @@ if (typeof window !== "undefined") (function () {
       pinch.lock = spread >= slide ? "zoom" : call("_pc_globe_screen") === 1 ? "tilt" : "none";
     }
     if (pinch.lock === "zoom") {
-      var zs = Math.trunc(Math.log(d / pinch.d) / Math.log(ZOOM_RATIO));
-      if (zs) { pinch.d *= Math.pow(ZOOM_RATIO, zs); pulses(zs > 0 ? "Equal" : "Minus", Math.abs(zs)); }
+      if (d > 0 && pinch.d > 0) {
+        var zs = Math.trunc(Math.log(d / pinch.d) / Math.log(ZOOM_RATIO));
+        if (zs) { pinch.d *= Math.pow(ZOOM_RATIO, zs); pulses(zs > 0 ? "Equal" : "Minus", Math.abs(zs)); }
+      }
     } else if (pinch.lock === "tilt") {
       var step = tiltPx(), ts = Math.trunc((my - pinch.y) / step);
       if (ts) { pinch.y += ts * step; pulses(ts > 0 ? "ArrowDown" : "ArrowUp", Math.abs(ts)); }
@@ -168,6 +185,7 @@ if (typeof window !== "undefined") (function () {
         finger.multi = true;
         if (finger.sel) { finger.sel = false; key("Digit1", false); }
         clearTimeout(finger.timer);
+        clearTimeout(finger.holdTimer);
         if (finger.a) { finger.a = false; point(true, finger.x, finger.y, false); }
       }
     }
@@ -194,7 +212,7 @@ if (typeof window !== "undefined") (function () {
     // The globe is grabbed where the finger came down: A follows a frame after the pointer, so the game sees it there.
     if (finger.globe) {
       var f = finger;
-      f.timer = setTimeout(function () { f.a = true; point(true, f.x, f.y, true); }, 60);
+      f.timer = setTimeout(function () { if (finger !== f || f.multi) { return; } f.a = true; point(true, f.x, f.y, true); }, 60);
     }
   }
   function move(e) {
@@ -287,6 +305,7 @@ if (typeof window !== "undefined") (function () {
     document.addEventListener("keyup", function (e) { key(e.code, false); }, true);
     document.addEventListener("wheel", function (e) { call("_pc_set_wheel_trackpad", wheelIsTrackpad(e) ? 1 : 0); }, { capture: true, passive: true });
     window.addEventListener("blur", releaseAll);
+    document.addEventListener("visibilitychange", function () { if (document.hidden) { releaseAll(); } });
   }
   if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", wire); } else { wire(); }
 })();

@@ -18,6 +18,7 @@
 		Cross-Origin-Resource-Policy same-origin
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "geolocation=(self), camera=(), microphone=()"
 		Cache-Control "no-cache"
 		# shortcut: not for search engines while the site is being tested; remove when it is ready.
 		X-Robots-Tag "noindex, nofollow"
@@ -29,6 +30,8 @@ http://forecast.quatricsoftware.com {
 	root * /srv/forecast
 	# The browser cannot read WiiLink's servers directly (no CORS header): they are fetched from here.
 	handle_path /proxy/forecast/* {
+		@not_get not method GET HEAD
+		respond @not_get 405
 		reverse_proxy http://fore.wiilink24.com {
 			header_up Host fore.wiilink24.com
 		}
@@ -42,6 +45,8 @@ http://news.quatricsoftware.com {
 	import site
 	root * /srv/news
 	handle_path /proxy/news/* {
+		@not_get not method GET HEAD
+		respond @not_get 405
 		reverse_proxy http://news.wiilink.ca {
 			header_up Host news.wiilink.ca
 		}

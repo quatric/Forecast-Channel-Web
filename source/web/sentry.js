@@ -20,8 +20,11 @@
     script.src = here.replace(/[^\/]*(\?.*)?$/, 'sentry.browser.min.js');
     script.onload = function () {
       try {
+        if (!window.Sentry || typeof window.Sentry.init !== 'function') { return; }
         var host = location.hostname;
-        var local = host === 'localhost' || host === '127.0.0.1' || /^(10|192\.168)\./.test(host) || /\.local$/.test(host);
+        var local = host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]' ||
+          /^(10|192\.168)\./.test(host) || /^172\.(1[6-9]|2\d|3[01])\./.test(host) || /\.local$/.test(host);
+        var originRe = new RegExp('^' + location.origin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?:\\/|$)');
         window.Sentry.init({
           dsn: dsn,
           release: meta('sentry-release') || undefined,
@@ -30,7 +33,7 @@
           tracesSampleRate: 0,
           maxBreadcrumbs: 30,
           // Only errors from this site's own files: not browser extensions, injected scripts or other origins.
-          allowUrls: [location.origin],
+          allowUrls: [originRe],
           ignoreErrors: [
             'ResizeObserver loop limit exceeded',
             'ResizeObserver loop completed with undelivered notifications',

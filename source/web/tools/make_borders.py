@@ -49,7 +49,9 @@ def encode(ring):
 
 
 rows = []
-for f in json.load(open(sys.argv[1]))["features"]:
+with open(sys.argv[1], encoding="utf-8") as fh:
+    data = json.load(fh)
+for f in data["features"]:
     p = f["properties"]
     cc = p.get("ISO_A2")
     if cc in (None, "-99") or "-" in cc:  # "CN-TW" is Taiwan: its other code is TW
