@@ -17,6 +17,11 @@
 		Cross-Origin-Embedder-Policy require-corp
 		Cross-Origin-Resource-Policy same-origin
 		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Strict-Transport-Security "max-age=15552000"
+		# Nothing here is embedded elsewhere or posts forms off-site; a stricter script policy needs the wasm and
+		# Sentry loaders worked out first, so only the directives that cannot break them are set.
+		Content-Security-Policy "base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'"
 		Referrer-Policy strict-origin-when-cross-origin
 		Permissions-Policy "geolocation=(self), camera=(), microphone=()"
 		Cache-Control "no-cache"
@@ -34,6 +39,10 @@ http://forecast.quatricsoftware.com {
 		respond @not_get 405
 		reverse_proxy http://fore.wiilink24.com {
 			header_up Host fore.wiilink24.com
+			header_up -Cookie
+			header_up -Authorization
+			header_down -Set-Cookie
+			header_down Content-Security-Policy "default-src 'none'; sandbox"
 		}
 	}
 	@home path /
@@ -49,6 +58,10 @@ http://news.quatricsoftware.com {
 		respond @not_get 405
 		reverse_proxy http://news.wiilink.ca {
 			header_up Host news.wiilink.ca
+			header_up -Cookie
+			header_up -Authorization
+			header_down -Set-Cookie
+			header_down Content-Security-Policy "default-src 'none'; sandbox"
 		}
 	}
 	@home path /
